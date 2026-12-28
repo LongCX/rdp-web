@@ -1,0 +1,296 @@
+/* During a session; also used by the windows on other screens. */
+body.session {
+  overflow: hidden;
+  background: #000;
+  height: 100vh;
+  display: grid;
+  place-items: center;
+}
+body.session #page {
+  display: none;
+}
+.screen {
+  display: block;
+  outline: none;
+  grid-area: 1 / 1;
+}
+.screen.lost {
+  filter: brightness(0.35);
+}
+#bar,
+#notice,
+#recording,
+#again,
+#drop {
+  display: none;
+  color: var(--on);
+  background: var(--screen);
+  font-size: 14px;
+}
+body.session #bar {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  display: block;
+  background: none;
+  transform: translate(-50%, -110%);
+  visibility: hidden;
+  transition:
+    transform 0.15s,
+    visibility 0.15s;
+}
+body.session #bar.shown {
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+#bar .tools,
+#bar .panel {
+  background: var(--screen);
+  box-shadow: 0 0 0 1px #ffffff24;
+}
+#bar .tools {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 0 0 9px 9px;
+}
+#bar svg,
+#recording svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#bar button:not(.go, .quiet) {
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--on);
+}
+#bar button:not(.go, .quiet):hover,
+#bar [aria-expanded='true'] {
+  background: #ffffff24;
+}
+#bar .tools button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+}
+#bar .tools [aria-pressed='false'] {
+  color: var(--on-soft);
+}
+#bar .tools [data-do='leave'] {
+  color: var(--alert);
+}
+#bar [aria-pressed='true'] .off,
+#bar [aria-pressed='false'] .on,
+#recording.live .off {
+  display: none;
+}
+#bar .second {
+  opacity: 0.35;
+}
+#bar .several .second {
+  opacity: 1;
+}
+#bar .tools .live,
+#bar .tools .live:hover,
+#recording.live {
+  background: var(--lamp);
+  color: var(--lamp-ink);
+}
+#bar:not(.open) .tools button::after,
+#recording::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--on);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+#bar .tools button:hover::after,
+#recording:hover::after {
+  visibility: visible;
+}
+#bar .panel {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 9px;
+}
+#bar .panel > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#bar .panel [aria-pressed] {
+  height: 38px;
+  gap: 2px;
+  align-items: center;
+}
+#bar .panel [aria-pressed='true'] {
+  background: #ffffff24;
+}
+#bar i {
+  box-sizing: border-box;
+  width: 24px;
+  height: 16px;
+  border: 1.5px solid var(--lamp);
+  border-radius: 3px;
+  background: var(--lamp);
+}
+#bar i + i {
+  width: 17px;
+  height: 12px;
+  margin: 4px 11px 0 0;
+}
+#bar [data-do='one'] i + i {
+  border-color: var(--edge);
+  background: none;
+}
+#about {
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+#about b {
+  font-weight: 600;
+}
+#stats {
+  font-size: 12px;
+  color: var(--on-soft);
+  font-variant-numeric: tabular-nums;
+}
+#bar [data-panel='ask'] {
+  width: 330px;
+  padding: 16px;
+  gap: 10px;
+}
+#bar strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+#bar p {
+  font-size: 13px;
+  color: var(--on-soft);
+}
+#bar .row {
+  gap: 10px;
+}
+#bar .go,
+#bar .quiet {
+  height: 34px;
+  padding: 0 16px;
+}
+#bar .quiet {
+  padding: 0 14px;
+}
+#notice button,
+#again button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #ffffff1a;
+  color: var(--on);
+}
+#notice button:hover,
+#again button:hover {
+  background: #ffffff33;
+}
+#notice.shown {
+  position: fixed;
+  z-index: 2;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: min(92vw, 640px);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 10px 10px 20px;
+  border-radius: 10px;
+}
+#notice .go {
+  background: var(--lamp);
+  color: var(--lamp-ink);
+}
+#notice .go:hover {
+  background: #ffc95f;
+}
+#notice span {
+  overflow-wrap: anywhere;
+}
+#recording.shown {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 7px 7px;
+}
+#recording svg {
+  width: 14px;
+  height: 14px;
+}
+#recording::after {
+  top: 24px;
+}
+#bar.shown + #recording {
+  display: none;
+}
+#again.shown {
+  z-index: 1;
+  grid-area: 1 / 1;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 16px 16px 24px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+#drop.shown {
+  position: fixed;
+  z-index: 3;
+  inset: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  font-size: 28px;
+  opacity: 0.92;
+  pointer-events: none;
+}

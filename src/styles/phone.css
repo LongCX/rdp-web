@@ -1,0 +1,312 @@
+/* On a phone, see src/phone/phone.ts. */
+@media (max-width: 600px) {
+  #page {
+    padding: 20px 16px 24px;
+    gap: 20px;
+  }
+  main {
+    align-content: flex-start;
+    gap: 20px;
+  }
+  #screens {
+    min-height: 0;
+  }
+  #login {
+    gap: 28px;
+  }
+  .fields .go {
+    flex: 1 1 100%;
+  }
+  #size {
+    margin: 0;
+  }
+}
+#phone {
+  display: none;
+}
+body.phone.session #phone {
+  display: block;
+  color: var(--on);
+  font-size: 14px;
+}
+body.phone.session {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+body.phone .screen {
+  position: fixed;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  touch-action: none;
+}
+body.phone #bar {
+  display: none !important;
+}
+body.phone #notice.shown {
+  top: calc(12px + env(safe-area-inset-top));
+  bottom: auto;
+  width: max-content;
+}
+body.phone #recording.shown {
+  height: 32px;
+  width: 48px;
+  top: env(safe-area-inset-top);
+}
+#phone svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#phone button {
+  touch-action: manipulation;
+  border: 0;
+  color: var(--on);
+  white-space: nowrap;
+}
+#pointer {
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+#pointer svg {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  fill: #fff;
+  stroke: #111;
+  stroke-width: 1.5;
+}
+#pointer img {
+  position: absolute;
+  max-width: none;
+}
+#pointer:has(img) svg,
+#pointer.none {
+  display: none;
+}
+#text {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  resize: none;
+  pointer-events: none;
+}
+#pill {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  right: calc(10px + env(safe-area-inset-right));
+  margin-top: -12px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: #0f4351d9;
+  box-shadow: 0 0 0 1px #ffffff24;
+}
+#pill button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  background: none;
+}
+#pill svg {
+  width: 22px;
+  height: 22px;
+}
+#pill [aria-pressed='true'] {
+  background: #ffffff24;
+}
+#keys {
+  position: fixed;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+#row {
+  display: flex;
+  gap: 3px;
+  padding: 4px calc(4px + env(safe-area-inset-right)) 4px calc(4px + env(safe-area-inset-left));
+  background: var(--screen);
+}
+#row button,
+#grid button {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #ffffff1a;
+  font-weight: 500;
+}
+#row svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+#row [aria-pressed='true'],
+#row button:active,
+#grid button:active {
+  background: var(--lamp);
+  color: var(--lamp-ink);
+}
+#grid {
+  box-sizing: border-box;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: space-between;
+  overflow: auto;
+  background: var(--field);
+  font-size: 13px;
+}
+#grid div {
+  display: flex;
+  gap: 4px;
+}
+#grid div:first-child {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#grid div:first-child button {
+  height: 54px;
+  align-content: center;
+  border-radius: 8px;
+  line-height: 1.35;
+}
+#grid small {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+#shade {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  background: #0006;
+}
+#sheet {
+  position: fixed;
+  z-index: 4;
+  left: 8px;
+  right: 8px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  max-width: 420px;
+  max-height: calc(100% - 28px);
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--screen);
+}
+#who {
+  padding: 8px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+#who b {
+  font-size: 16px;
+  font-weight: 600;
+}
+#who span {
+  font-size: 12px;
+  color: var(--on-soft);
+  font-variant-numeric: tabular-nums;
+}
+#modes {
+  flex: none;
+  margin: 0 8px;
+  padding: 3px;
+  display: flex;
+  gap: 3px;
+  border-radius: 10px;
+  background: var(--field);
+}
+#modes button {
+  flex: 1;
+  height: 40px;
+  border-radius: 7px;
+  background: none;
+  color: var(--on-soft);
+  font-weight: 500;
+}
+#modes [aria-pressed='true'] {
+  background: #ffffff24;
+  color: var(--on);
+}
+#hints {
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--on-soft);
+}
+#hints div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+#hints span + span {
+  color: var(--on);
+}
+#sheet > button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: none;
+  font-size: 15px;
+}
+#sheet > button:active {
+  background: #ffffff1f;
+}
+#sheet [data-do='leave'] {
+  color: var(--alert);
+}
+#sheet svg {
+  width: 20px;
+  height: 20px;
+}
+#sheet [aria-pressed='true'] .off,
+#sheet [aria-pressed='false'] .on {
+  display: none;
+}
+#sheet .second {
+  opacity: 1;
+}

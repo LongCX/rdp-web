@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" translate="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0f4351" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <meta name="google" content="notranslate" />
+    <title>rdp-web</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='20' rx='4' fill='%230f4351'/%3E%3Crect x='7' y='17' width='9' height='4' rx='1' fill='%23f3b63f'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/styles/page.css" />
+    <link rel="stylesheet" href="/src/styles/session.css" />
+    <link rel="stylesheet" href="/src/styles/phone.css" />
+  </head>
+  <body>
+    <div id="page">
+      <header>
+        <strong>rdp-web</strong><span id="gateway"></span
+        ><select id="language" aria-label="Language"></select>
+      </header>
+      <main>
+        <nav aria-labelledby="yours">
+          <h2 id="yours" data-t="yourMachines">Your computers</h2>
+          <div id="machines"></div>
+        </nav>
+        <section id="stage">
+          <div id="screens">
+            <form id="login">
+              <div>
+                <h1 id="name">rdp-web</h1>
+                <p id="host"></p>
+              </div>
+              <div id="ask">
+                <p id="status" role="alert"></p>
+                <div class="fields">
+                  <label
+                    ><span data-t="account">User name</span><input name="user" autocomplete="username" required
+                  /></label>
+                  <label
+                    ><span data-t="password">Password</span
+                    ><input name="password" type="password" autocomplete="current-password"
+                  /></label>
+                  <button id="go" class="go" data-t="connect" disabled>Connect</button>
+                </div>
+              </div>
+              <div id="busy" hidden>
+                <ol id="steps" aria-live="polite">
+                  <li data-t="stepRoute">Finding the fastest way there</li>
+                  <li data-t="stepCertificate">Checking its certificate</li>
+                  <li data-t="stepSignIn">Signing in</li>
+                </ol>
+                <button type="button" class="quiet" data-cancel data-t="cancel">Cancel</button>
+              </div>
+              <div id="trust" hidden>
+                <h2 id="question"></h2>
+                <p id="why"></p>
+                <div id="fingerprint"></div>
+                <div class="row">
+                  <button type="button" class="go" id="yes" data-t="trustYes">Trust and connect</button
+                  ><button type="button" class="quiet" data-cancel data-t="cancel">Cancel</button>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div id="options">
+            <label id="fullscreen"
+              ><input form="login" name="fullscreen" type="checkbox" checked /><span data-t="fullscreen"
+                >Full screen</span
+              ></label
+            >
+            <label id="all" hidden
+              ><input form="login" name="screens" type="checkbox" /><span data-t="allScreens"
+                >Use all screens</span
+              ></label
+            >
+            <label
+              ><input form="login" name="microphone" type="checkbox" /><span data-t="allowMicrophone"
+                >Let it use the microphone</span
+              ></label
+            >
+            <span id="size"></span>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div id="again" role="status"><span></span><button type="button" data-t="cancel">Cancel</button></div>
+    <div id="bar">
+      <div class="tools" role="toolbar" data-t-label="session" aria-label="Session">
+        <button type="button" data-do="sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5H7.5L12 5.5V18.5L7.5 14.5H4Z" />
+            <path class="on" d="M15.5 9.5C16.8 11 16.8 13 15.5 14.5M18 7C20.8 10 20.8 14 18 17" />
+            <path class="off" d="M16 9.5L21 14.5M21 9.5L16 14.5" />
+          </svg>
+        </button>
+        <button type="button" data-do="microphone">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6C9 2 15 2 15 6V11C15 15 9 15 9 11Z" />
+            <path d="M5.5 11C5.5 19.5 18.5 19.5 18.5 11M12 17.5V21" />
+            <path class="off" d="M4 3.5L20 20.5" />
+          </svg>
+        </button>
+        <button type="button" data-do="screens">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6H15V15H3ZM9 15V19M6 19H12" />
+            <path class="second" d="M18 9H21.5V17H15.5" />
+          </svg>
+        </button>
+        <button type="button" data-do="fullscreen">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9V4.5H8.5M15.5 4.5H20V9M20 15V19.5H15.5M8.5 19.5H4V15" />
+          </svg>
+        </button>
+        <button type="button" data-do="more" data-t-label="more" aria-label="More">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-width="3" d="M5 12H5.01M12 12H12.01M19 12H19.01" />
+          </svg>
+        </button>
+        <button type="button" data-do="leave" data-t-label="disconnect" aria-label="Disconnect">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.5V11.5" />
+            <path d="M7 6.5C1 11.5 5 20 12 20C19 20 23 11.5 17 6.5" />
+          </svg>
+        </button>
+      </div>
+      <div class="panel" data-panel="screens" hidden>
+        <button type="button" data-do="one" aria-label=""><i></i><i></i><span></span></button>
+        <button type="button" data-do="all" aria-label=""><i></i><i></i><span></span></button>
+      </div>
+      <div class="panel" data-panel="more" hidden>
+        <div id="about"><b></b><span id="stats"></span></div>
+        <button type="button" data-do="files" data-t-label="sendFiles" aria-label="Send files">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 15V4M8 8L12 4L16 8" />
+            <path d="M4 14.5V19.5H20V14.5" /></svg
+          ><span></span>
+        </button>
+        <button type="button" data-do="secure" data-t-label="sendCtrlAltDel" aria-label="Send Ctrl+Alt+Del">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6.5H21V17.5H3Z" />
+            <path d="M7 10.5H7.01M10.4 10.5H10.41M13.7 10.5H13.71M17 10.5H17.01M8.5 14H15.5" /></svg
+          ><span></span>
+        </button>
+        <button type="button" data-do="pin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H15L14.5 10L17.5 13.5H6.5L9.5 10ZM12 13.5V20" /></svg
+          ><span></span>
+        </button>
+      </div>
+      <div class="panel" data-panel="ask" role="dialog" aria-labelledby="ask-microphone" hidden>
+        <strong id="ask-microphone" data-t="askMicrophone">Connect again to turn on the microphone?</strong>
+        <p data-t="askMicrophoneWhy">
+          It takes a few seconds and needs no password. Programs over there usually stay open.
+        </p>
+        <div class="row">
+          <button type="button" class="go" data-do="accept" data-t="connectAgain">Connect again</button
+          ><button type="button" class="quiet" data-do="close" data-t="later">Not now</button>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="recording" data-do="microphone">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6C9 2 15 2 15 6V11C15 15 9 15 9 11Z" />
+        <path d="M5.5 11C5.5 19.5 18.5 19.5 18.5 11M12 17.5V21" />
+        <path class="off" d="M4 3.5L20 20.5" />
+      </svg>
+    </button>
+    <div id="phone">
+      <div id="pointer">
+        <svg viewBox="0 0 20 24" width="20" height="24" aria-hidden="true">
+          <path d="M2 2V19L6.5 15L9.5 22L12.5 20.7L9.5 14H15.5Z" />
+        </svg>
+      </div>
+      <textarea
+        id="text"
+        data-t-label="typeThere"
+        aria-label="Type on the other computer"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        tabindex="-1"
+      ></textarea>
+      <div id="pill">
+        <button type="button" id="tools" data-t-label="tools" aria-label="Tools">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-width="3" d="M5 12H5.01M12 12H12.01M19 12H19.01" />
+          </svg>
+        </button>
+        <button type="button" id="type">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5.5H21V15.5H3Z" />
+            <path d="M7 9H7.01M10.4 9H10.41M13.7 9H13.71M17 9H17.01M8.5 12.3H15.5M9.5 19L12 21L14.5 19" />
+          </svg>
+        </button>
+      </div>
+      <div id="keys" hidden>
+        <div id="row" role="toolbar" data-t-label="extraKeys" aria-label="Extra keys"></div>
+        <div id="grid" hidden></div>
+      </div>
+      <div id="shade" hidden></div>
+      <div id="sheet" role="dialog" data-t-label="tools" aria-label="Tools" hidden>
+        <div id="who"><b></b><span></span></div>
+        <div id="modes">
+          <button type="button" data-touch="pad" data-t="touchpad">Touchpad</button
+          ><button type="button" data-touch="direct" data-t="directTouch">Direct touch</button>
+        </div>
+        <div id="hints"></div>
+        <button type="button" data-do="sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5H7.5L12 5.5V18.5L7.5 14.5H4Z" />
+            <path class="on" d="M15.5 9.5C16.8 11 16.8 13 15.5 14.5M18 7C20.8 10 20.8 14 18 17" />
+            <path class="off" d="M16 9.5L21 14.5M21 9.5L16 14.5" /></svg
+          ><span></span>
+        </button>
+        <button type="button" data-do="microphone">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6C9 2 15 2 15 6V11C15 15 9 15 9 11Z" />
+            <path d="M5.5 11C5.5 19.5 18.5 19.5 18.5 11M12 17.5V21" />
+            <path class="off" d="M4 3.5L20 20.5" /></svg
+          ><span></span>
+        </button>
+        <button type="button" data-do="files">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 15V4M8 8L12 4L16 8" />
+            <path d="M4 14.5V19.5H20V14.5" /></svg
+          ><span data-t="sendFilesOrPhotos">Send files or photos</span>
+        </button>
+        <button type="button" data-do="leave">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.5V11.5" />
+            <path d="M7 6.5C1 11.5 5 20 12 20C19 20 23 11.5 17 6.5" /></svg
+          ><span data-t="disconnect">Disconnect</span>
+        </button>
+      </div>
+    </div>
+    <div id="notice" role="status">
+      <span></span><button type="button" class="go"></button
+      ><button type="button" data-close data-t="close">Close</button>
+    </div>
+    <div id="drop"></div>
+    <input id="files" type="file" multiple hidden />
+    <script type="module" src="/src/page/main.ts"></script>
+  </body>
+</html>

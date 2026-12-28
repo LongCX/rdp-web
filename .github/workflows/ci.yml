@@ -1,0 +1,137 @@
+# Tests and builds every pull request. On main it also releases: when the version in
+# gateway/Cargo.toml has no release yet, it tags the commit and uploads the packages.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  EMSDK_VERSION: 7.0.5
+  FREERDP_VERSION: 3.35.0
+  FREERDP_SHA256: 573106e98d0a5cc74d7321ac0966bc0a73a5e02f2c0acca72a2de30fbe39acb8
+  RUST_VERSION: 1.100.1
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # the WebAssembly core: FreeRDP takes long to compile and rarely changes
+      - id: core
+        uses: actions/cache@v6
+        with:
+          path: public/core
+          key: core-${{ env.EMSDK_VERSION }}-${{ env.FREERDP_VERSION }}-${{ hashFiles('core/**') }}
+      - if: steps.core.outputs.cache-hit != 'true'
+        id: libraries
+        uses: actions/cache@v6
+        with:
+          path: ~/wasm/prefix
+          key: wasm-${{ env.EMSDK_VERSION }}-${{ env.FREERDP_VERSION }}-${{ hashFiles('core/build-deps.sh', 'core/build-freerdp.sh') }}
+      - name: Install Emscripten
+        if: steps.core.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk ~/emsdk
+          ~/emsdk/emsdk install "$EMSDK_VERSION"
+          ~/emsdk/emsdk activate "$EMSDK_VERSION"
+      - name: Build FreeRDP for WebAssembly
+        if: steps.core.outputs.cache-hit != 'true' && steps.libraries.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ninja-build
+          curl -fsSL --retry 3 -o ~/freerdp.tar.gz "https://pub.freerdp.com/releases/freerdp-$FREERDP_VERSION.tar.gz"
+          echo "$FREERDP_SHA256  $HOME/freerdp.tar.gz" | sha256sum -c
+          tar -xzf ~/freerdp.tar.gz -C ~
+          source ~/emsdk/emsdk_env.sh
+          export WASM=~/wasm
+          core/build-deps.sh
+          core/build-freerdp.sh ~/freerdp-"$FREERDP_VERSION"
+      - name: Build the core
+        if: steps.core.outputs.cache-hit != 'true'
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          WASM=~/wasm core/build-client.sh
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Rust and the ARM tools
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy,rustfmt --target x86_64-unknown-linux-musl,aarch64-unknown-linux-musl
+          rustup default "$RUST_VERSION"
+          sudo apt-get update -q && sudo apt-get install -yq gcc-aarch64-linux-gnu qemu-user-static
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            gateway/target
+          key: cargo-${{ env.RUST_VERSION }}-${{ hashFiles('gateway/Cargo.lock') }}
+
+      - name: Build the packages
+        run: ./build.sh
+      - name: Test
+        run: |
+          npm run check
+          npm test
+          cd gateway
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Start both packages
+        run: |
+          test/package.sh release/rdp-web-gateway-linux-amd64.tar.gz
+          test/package.sh release/rdp-web-gateway-linux-arm64.tar.gz qemu-aarch64-static
+      # to the release job by way of the cache: the account's artifact storage may be full
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: release
+          key: packages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Offer the packages for trying out
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: release/
+          retention-days: 3
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the tag and the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: release
+          key: packages-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: packages-${{ github.run_id }}- # when only this job is run again
+          fail-on-cache-miss: true
+      - run: cd release && sha256sum -c SHA256SUMS
+      - name: Tag and release a new version
+        run: |
+          tag="v$(sed -n 's/^version = "\([^"]*\)".*/\1/p' gateway/Cargo.toml | head -1)"
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -qxF "$tag"; then
+            echo "$tag is already released" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --title "rdp-web $tag" --generate-notes

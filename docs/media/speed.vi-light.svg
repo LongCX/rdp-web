@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 396" width="880" height="396" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" role="img"><rect width="880" height="396" rx="8" fill="#ffffff"/>
+<text x="20" y="30" font-size="15" font-weight="600" fill="#191919">Cuộn code<tspan font-size="13" font-weight="400" fill="#666666" dx="10">khung hình mỗi giây, nhiều hơn là tốt</tspan></text>
+<text x="138" y="59" text-anchor="end" font-size="13" font-weight="600" fill="#191919">rdp-web</text>
+<path d="M150 44H696.4Q700.4 44 700.4 48V60Q700.4 64 696.4 64H150Z" fill="#257de0"/>
+<text x="708.4" y="59" font-size="13" font-weight="600" fill="#191919">52</text>
+<text x="138" y="85" text-anchor="end" font-size="13" font-weight="400" fill="#666666">FreeRDP, native</text>
+<path d="M150 70H720.9Q724.9 70 724.9 74V86Q724.9 90 720.9 90H150Z" fill="#c4c4c4"/>
+<text x="732.9" y="85" font-size="13" font-weight="600" fill="#191919">54</text>
+<text x="138" y="111" text-anchor="end" font-size="13" font-weight="400" fill="#666666">freerdp-web</text>
+<path d="M150 96H358.3Q362.3 96 362.3 100V112Q362.3 116 358.3 116H150Z" fill="#c4c4c4"/>
+<text x="370.3" y="111" font-size="13" font-weight="600" fill="#191919">20</text>
+<path d="M150 41V119" stroke="#e4e4e4" stroke-width="1"/>
+<text x="20" y="154" font-size="15" font-weight="600" fill="#191919">Gõ phím, màn hình tĩnh<tspan font-size="13" font-weight="400" fill="#666666" dx="10">ms tới khi điểm ảnh đổi, ít hơn là tốt</tspan></text>
+<text x="138" y="183" text-anchor="end" font-size="13" font-weight="600" fill="#191919">rdp-web</text>
+<path d="M150 168H284.7Q288.7 168 288.7 172V184Q288.7 188 284.7 188H150Z" fill="#257de0"/>
+<text x="296.7" y="183" font-size="13" font-weight="600" fill="#191919">39 ms</text>
+<text x="138" y="209" text-anchor="end" font-size="13" font-weight="400" fill="#666666">FreeRDP, native</text>
+<path d="M150 194H263.3Q267.3 194 267.3 198V210Q267.3 214 263.3 214H150Z" fill="#c4c4c4"/>
+<text x="275.3" y="209" font-size="13" font-weight="600" fill="#191919">33 ms</text>
+<text x="138" y="235" text-anchor="end" font-size="13" font-weight="400" fill="#666666">freerdp-web</text>
+<path d="M150 220H437.6Q441.6 220 441.6 224V236Q441.6 240 437.6 240H150Z" fill="#c4c4c4"/>
+<text x="449.6" y="235" font-size="13" font-weight="600" fill="#191919">82 ms</text>
+<path d="M150 165V243" stroke="#e4e4e4" stroke-width="1"/>
+<text x="20" y="278" font-size="15" font-weight="600" fill="#191919">Gõ phím khi đang cuộn<tspan font-size="13" font-weight="400" fill="#666666" dx="10">ms tới khi điểm ảnh đổi, ít hơn là tốt</tspan></text>
+<text x="138" y="307" text-anchor="end" font-size="13" font-weight="600" fill="#191919">rdp-web</text>
+<path d="M150 292H352.2Q356.2 292 356.2 296V308Q356.2 312 352.2 312H150Z" fill="#257de0"/>
+<text x="364.2" y="307" font-size="13" font-weight="600" fill="#191919">58 ms</text>
+<text x="138" y="333" text-anchor="end" font-size="13" font-weight="400" fill="#666666">FreeRDP, native</text>
+<path d="M150 318H313.1Q317.1 318 317.1 322V334Q317.1 338 313.1 338H150Z" fill="#c4c4c4"/>
+<text x="325.1" y="333" font-size="13" font-weight="600" fill="#191919">47 ms</text>
+<text x="138" y="359" text-anchor="end" font-size="13" font-weight="400" fill="#666666">freerdp-web</text>
+<path d="M150 344H725.6Q729.6 344 729.6 348V360Q729.6 364 725.6 364H150Z" fill="#c4c4c4"/>
+<text x="737.6" y="359" font-size="13" font-weight="600" fill="#191919">163 ms</text>
+<path d="M150 289V367" stroke="#e4e4e4" stroke-width="1"/>
+</svg>

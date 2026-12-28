@@ -1,0 +1,8 @@
+dist
+public
+gateway/target
+release
+package-lock.json
+*.md
+*.webmanifest
+bench/out

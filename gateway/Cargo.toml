@@ -1,0 +1,27 @@
+[package]
+name = "rdp-web-gateway"
+version = "1.0.0" # a new one on main is released by CI
+edition = "2024"
+publish = false
+
+[dependencies]
+bytes = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+rust-embed = "8"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+toml = "1"
+tower-http = { version = "0.7", features = ["compression-gzip"] }
+wtransport = { version = "0.7.2", default-features = false, features = ["self-signed", "ring", "quinn"] }
+getrandom = "0.4.4"
+quinn-proto = { version = "0.11", default-features = false }
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false }
+serde_json = "1.0.157"
+tokio-tungstenite = "0.30"
+
+[profile.release]
+strip = true
+lto = "thin"

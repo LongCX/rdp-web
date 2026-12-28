@@ -1,0 +1,18 @@
+# Configuration of the rdp-web gateway. After a change: sudo systemctl restart rdp-web
+
+# Listens on this machine only; `tailscale serve` puts the page on your tailnet, with HTTPS.
+listen = "127.0.0.1:8080"
+
+# The UDP path, for poor networks. Default: this machine's Tailscale address, port 8443.
+# udp = "100.64.0.1:8443"
+
+# The gateway only connects to the machines below.
+# host: a name or address on your tailnet or local network.
+[[machine]]
+name = "Windows PC"
+host = "windows-pc"
+
+# [[machine]]
+# name = "Linux box"
+# host = "100.64.0.2"
+# port = 3389
