@@ -2,10 +2,10 @@
 
 # rdp-web
 
-**Máy tính của bạn, trong một tab trình duyệt. Nhanh gần bằng client native.**
+**Máy tính của bạn, ngay trong một tab trình duyệt. Nhanh gần bằng phần mềm cài trên máy.**
 
-Remote Desktop mã nguồn mở cho các máy Windows và Linux của chính bạn: không phải cài gì ở máy đang ngồi, không mở cổng,
-và hình không chạy theo sau tay gõ.
+rdp-web giúp bạn điều khiển từ xa máy Windows và Linux của chính mình. Máy bạn đang ngồi không phải cài gì, không phải mở cổng,
+và gõ tới đâu hình hiện tới đó.
 
 [![CI](https://github.com/LongCX/rdp-web/actions/workflows/ci.yml/badge.svg)](https://github.com/LongCX/rdp-web/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/LongCX/rdp-web)](https://github.com/LongCX/rdp-web/releases/latest)
@@ -17,47 +17,51 @@ và hình không chạy theo sau tay gõ.
 
 </div>
 
-## Vì sao dùng rdp-web
+## Vì sao nên thử
 
-- **Theo kịp client native.** Trên cùng một máy đo, code cuộn 52 khung hình mỗi giây với rdp-web và 54 với client FreeRDP native;
-  gõ phím mất 39 ms so với 33. [Xem số liệu](#tốc-độ).
-- **Như đang ngồi trước máy đó.** Alt+Tab, phím Windows và Ctrl+W đều tới máy kia. Clipboard, tệp, âm thanh, micro và nhiều màn hình
-  dùng được hai chiều.
-- **Riêng tư.** Các máy của bạn chỉ vào được từ trong mạng [Tailscale](https://tailscale.com) của bạn. RDP được mã hóa từ trình duyệt
-  tới máy kia; gateway chỉ chuyển dữ liệu.
-- **Chỉ một chương trình nhỏ.** Một tệp 14 MB trên bất kỳ máy Linux nào vừa phát trang vừa nối tới mọi máy của bạn. Không cơ sở dữ liệu,
-  không container, không cài gì thêm lên các máy đó.
+Bạn đang ở quán cà phê, cần vào máy ở nhà. Mở trình duyệt, đăng nhập, và làm việc tiếp như đang ngồi trước nó: Alt+Tab, phím Windows,
+Ctrl+W đều đi sang máy kia. Chép dán, gửi tệp, nghe âm thanh, nói qua micro, dùng nhiều màn hình đều được cả hai chiều.
 
-## Làm tốt những gì
+Tốc độ thì theo sát client native, tức phần mềm điều khiển từ xa cài thẳng trên máy. Trên cùng một máy đo, cuộn code đạt 52 khung hình
+mỗi giây so với 54 của FreeRDP native, còn gõ phím mất 39 ms so với 33 ms. [Xem số liệu](#tốc-độ).
 
-| | |
-|---|---|
-| **Hình mượt và nét** | H.264 qua bộ giải mã của trình duyệt, tới 60 fps, màu đầy đủ (4:4:4) cho chữ màu sắc nét |
-| **Gõ phím và bộ gõ** | Đủ phím tắt khi toàn màn hình; chữ có dấu từ bộ gõ ở máy này hoặc máy kia |
-| **Clipboard và tệp** | Chép dán chữ, chữ có định dạng và ảnh; kéo thả tệp và thư mục |
-| **Âm thanh và micro** | Âm thanh Opus, và micro chỉ thu khi có chương trình đang nghe |
-| **Nhiều màn hình** | Mỗi màn hình một cửa sổ trình duyệt; thêm bớt ngay trong phiên |
-| **Mạng kém** | UDP chịu được mất gói, và tự nối lại không hỏi mật khẩu |
-| **Điện thoại** *(mới)* | Cử chỉ như bàn di chuột, và Ctrl, Alt, Win, Esc, phím F ngay trên bàn phím |
+Máy của bạn chỉ vào được từ trong mạng [Tailscale](https://tailscale.com) riêng của bạn (Tailscale nối các thiết bị của bạn thành một
+mạng kín qua Internet). RDP, giao thức điều khiển từ xa, được mã hóa từ trình duyệt tới tận máy kia. Phần đứng giữa, gọi là gateway,
+chỉ chuyển dữ liệu qua lại.
+
+Gateway đó là một chương trình nhỏ, một tệp 14 MB. Đặt nó trên bất kỳ máy Linux nào là nó vừa phát trang web, vừa nối tới mọi máy của
+bạn. Không cần cơ sở dữ liệu, không cần container, cũng không cài thêm gì lên các máy được điều khiển.
+
+## Dùng được những gì
+
+Hình dùng H.264 qua bộ giải mã có sẵn trong trình duyệt, tới 60 khung hình mỗi giây, đủ màu (4:4:4) nên chữ màu vẫn nét. Toàn màn hình
+thì dùng được đủ phím tắt, và gõ chữ có dấu bằng bộ gõ ở máy này hay máy kia đều được.
+
+Bạn chép dán được chữ, chữ có định dạng và ảnh, kéo thả được cả tệp lẫn thư mục. Âm thanh dùng Opus. Micro chỉ thu khi bên kia có
+chương trình đang nghe. Có nhiều màn hình thì mỗi màn hình là một cửa sổ trình duyệt, thêm bớt ngay giữa phiên cũng được.
+
+Mạng chập chờn thì kết nối UDP chịu mất gói tốt hơn, rớt mạng thì tự nối lại mà không hỏi mật khẩu. Trên điện thoại *(mới)*, bạn vuốt
+như trên bàn di chuột, và có sẵn Ctrl, Alt, Win, Esc, phím F ngay trên bàn phím.
 
 ## Tốc độ
 
-Thời gian từ lúc bấm phím tới khi điểm ảnh đổi, và số khung hình thật sự hiện ra, đo từ bên ngoài trên cùng một máy chủ:
+Bảng dưới đo thời gian từ lúc bấm phím tới khi hình đổi, và số khung hình thật sự hiện ra. Mọi client được đo từ bên ngoài, trên cùng
+một máy chủ:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/speed.vi-dark.svg">
   <img src="docs/media/speed.vi-light.svg" alt="Cuộn code: rdp-web 52, FreeRDP native 54, freerdp-web 20 khung hình mỗi giây. Gõ phím trên màn hình tĩnh: 39, 33, 82 ms. Gõ phím khi đang cuộn: 58, 47, 163 ms.">
 </picture>
 
-1280 × 720, trên máy ảo không có GPU và phải chạy luôn cả máy chủ, nên PC thật nhiều khả năng tốt hơn. Cái giá của trình duyệt: tốn CPU
-khoảng gấp đôi client native. Chưa đo client của Microsoft.
+Đo ở 1280 × 720, trên một máy ảo không có GPU và phải gánh luôn cả máy chủ, nên PC thật nhiều khả năng cho kết quả tốt hơn. Đổi lại,
+chạy trong trình duyệt tốn CPU khoảng gấp đôi client native. Client của Microsoft thì chưa đo.
 
-Các độ phân giải và loại mạng khác, cách đo và giới hạn: **[docs/vi/benchmarks.md](docs/vi/benchmarks.md)**. Chương trình đo nằm trong
-repo để bạn tự kiểm chứng.
+Muốn xem thêm độ phân giải, loại mạng, cách đo và giới hạn, mời bạn đọc **[docs/vi/benchmarks.md](docs/vi/benchmarks.md)**. Chương trình
+đo nằm sẵn trong repo, bạn tự kiểm chứng được.
 
 ## Bắt đầu
 
-Bạn cần một máy Linux luôn bật, [Tailscale](https://tailscale.com) trên máy đó và trên máy đang ngồi, và Chrome hoặc Edge.
+Bạn cần một máy Linux luôn bật, [Tailscale](https://tailscale.com) trên máy đó và trên máy đang ngồi, cùng Chrome hoặc Edge.
 
 1. Tải gói ở trang [Releases](https://github.com/LongCX/rdp-web/releases/latest) (`linux-amd64` hoặc `linux-arm64`) rồi cài:
 
@@ -68,7 +72,7 @@ Bạn cần một máy Linux luôn bật, [Tailscale](https://tailscale.com) tr�
    sudo install -m 644 rdp-web.service /etc/systemd/system/
    ```
 
-2. Khai báo các máy trong `/etc/rdp-web.toml`:
+2. Khai báo các máy của bạn trong `/etc/rdp-web.toml`:
 
    ```toml
    [[machine]]
@@ -76,30 +80,32 @@ Bạn cần một máy Linux luôn bật, [Tailscale](https://tailscale.com) tr�
    host = "workstation"        # tên máy trong tailnet
    ```
 
-3. Chạy, và đưa trang ra tailnet:
+3. Chạy, rồi đưa trang ra tailnet (mạng Tailscale của bạn):
 
    ```sh
    sudo systemctl enable --now rdp-web
    sudo tailscale serve --bg 8080
    ```
 
-Mở địa chỉ mà lệnh cuối in ra. **[Hướng dẫn sử dụng](docs/vi/guide.md)** có cách chuẩn bị máy Windows và Linux, phím tắt, điện thoại và
-bảo mật.
+Mở địa chỉ mà lệnh cuối in ra là xong. Cách chuẩn bị máy Windows và Linux, phím tắt, dùng trên điện thoại và bảo mật có trong
+**[Hướng dẫn sử dụng](docs/vi/guide.md)**.
 
 ## Đã thử tới đâu
 
-Đây là dự án còn trẻ. Tới nay:
+Dự án còn trẻ, nên nói thật để bạn biết trước.
 
-| | |
-|---|---|
-| Chạy tốt, đã thử cả phiên | xrdp 0.9 (X11), lamco-rdp-server 1.4.6 (Wayland) từ Chromium; các chức năng chính trong WebKitGTK |
-| Nhiều khả năng chạy, **chưa kiểm chứng** | Máy Windows thật, máy chủ RDP có sẵn của GNOME và KDE, iPhone và Android thật, Firefox, gateway ARM |
-| Chưa làm được | Điều khiển máy Mac (không có máy chủ RDP), máy in và thiết bị USB |
+Đã thử trọn phiên và chạy tốt: xrdp 0.9 (X11) và lamco-rdp-server 1.4.6 (Wayland) từ Chromium. Trong WebKitGTK thì các chức năng chính
+chạy tốt.
 
-Nếu bạn thử một mục chưa kiểm chứng, [hãy cho biết kết quả](https://github.com/LongCX/rdp-web/issues).
+Nhiều khả năng chạy được nhưng **chưa kiểm chứng**: máy Windows thật, máy chủ RDP có sẵn của GNOME và KDE, iPhone và Android thật,
+Firefox, gateway ARM.
 
-**Nên chọn thứ khác** nếu bạn chơi game hay dựng phim từ xa ([Moonlight](https://moonlight-stream.org) truyền cả màn hình dưới dạng video),
-hoặc cần gom SSH, VNC và phân quyền cho cả công ty vào một chỗ ([Apache Guacamole](https://guacamole.apache.org)).
+Chưa làm được: điều khiển máy Mac (vì không có máy chủ RDP), máy in và thiết bị USB.
+
+Nếu bạn thử được món nào chưa kiểm chứng, [kể cho mình nghe kết quả](https://github.com/LongCX/rdp-web/issues) nhé.
+
+Còn nếu bạn muốn chơi game hay dựng phim từ xa, [Moonlight](https://moonlight-stream.org) hợp hơn vì nó truyền cả màn hình dưới dạng
+video. Nếu cần gom SSH, VNC và phân quyền cho cả công ty vào một chỗ, hãy xem [Apache Guacamole](https://guacamole.apache.org).
 
 ## Tài liệu
 
@@ -110,14 +116,15 @@ hoặc cần gom SSH, VNC và phân quyền cho cả công ty vào một chỗ (
 
 ## Ủng hộ dự án
 
-rdp-web miễn phí, và mọi tính năng đều nằm trong bản mã nguồn mở. Nếu nó giúp bạn đỡ tốn thời gian, bạn có thể góp sức bằng hai cách:
+rdp-web miễn phí, và tính năng nào cũng nằm trong bản mã nguồn mở. Nếu nó giúp bạn đỡ mất thời gian, bạn có thể góp sức theo hai cách.
 
-- **[Ủng hộ tiền](https://github.com/sponsors/LongCX).** Tiền dùng để mua thiết bị kiểm thử: một PC Windows có GPU, một iPhone và một
-  điện thoại Android, những thứ dự án này còn biết ít nhất.
-- **Kể lại nó chạy ra sao trên máy của bạn.** Lúc này, [phản hồi](https://github.com/LongCX/rdp-web/issues) từ PC Windows và điện
-  thoại thật quý không kém tiền. Một ngôi sao cho repo cũng vậy.
+Một là [ủng hộ tiền](https://github.com/sponsors/LongCX). Tiền sẽ dùng để mua thiết bị kiểm thử: một PC Windows có GPU, một iPhone và
+một điện thoại Android, đúng những thứ dự án đang biết ít nhất.
 
-Đây là khoản ủng hộ tự nguyện, không kèm cam kết hỗ trợ hay quyền quyết định tính năng.
+Hai là kể xem nó chạy ra sao trên máy của bạn. Lúc này, [phản hồi](https://github.com/LongCX/rdp-web/issues) từ PC Windows và điện
+thoại thật quý chẳng kém gì tiền. Một ngôi sao cho repo cũng vui rồi.
+
+Ủng hộ là tự nguyện, không kèm cam kết hỗ trợ hay quyền quyết định tính năng.
 
 ## Cảm ơn
 

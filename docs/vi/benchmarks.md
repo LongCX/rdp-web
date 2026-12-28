@@ -2,15 +2,16 @@
 
 [English](../benchmarks.md) · [Về README](../../README.vi.md)
 
-Mọi con số lấy từ một công cụ trong repo này, `bench/run.sh`. Nó coi mỗi client như hộp kín: bấm một phím, nhìn một điểm ảnh trên màn
-hình của client 1000 lần mỗi giây, và ghi lại lúc điểm đó đổi màu. Số khung hình cũng đếm như vậy, từ những hình thật sự hiện ra.
+Con số ở đây đều do `bench/run.sh` trong repo đo ra. Công cụ này không cần biết bên trong client có gì: nó bấm một phím, canh một điểm
+ảnh trên màn hình client 1000 lần mỗi giây, rồi ghi lại lúc điểm đó đổi màu. Số khung hình cũng đếm như vậy, từ những hình thật sự hiện ra.
 
-**Tóm tắt:** trên máy đo này, rdp-web cuộn mượt ngang client FreeRDP native. Gõ phím chậm hơn khoảng 6 đến 20 ms, và tốn CPU khoảng
-gấp đôi.
+**Nói gọn:** trên máy đo này, rdp-web cuộn mượt ngang client FreeRDP native (phần mềm cài thẳng trên máy). Gõ phím thì chậm hơn chừng
+6 đến 20 ms, và tốn CPU khoảng gấp đôi.
 
 ## Cùng một máy, không có độ trễ mạng
 
-Trung vị độ trễ phím và số khung hình mỗi giây. 1280 × 720: giá trị giữa của 3 lượt; 1920 × 1080: trung bình 2 lượt.
+Mỗi ô là trung vị độ trễ phím hoặc số khung hình mỗi giây. Ở 1280 × 720, lấy giá trị giữa của 3 lượt. Ở 1920 × 1080, lấy trung bình
+2 lượt.
 
 | 1280 × 720 | rdp-web | FreeRDP native | freerdp-web |
 |---|---:|---:|---:|
@@ -29,8 +30,8 @@ Trung vị độ trễ phím và số khung hình mỗi giây. 1280 × 720: giá
 
 ## Qua mạng
 
-Một chương trình đặt giữa client và gateway thêm độ trễ, mất gói và giới hạn tốc độ. Mỗi ô: rdp-web / native, mỗi bên một lượt, nên
-chênh lệch dưới khoảng 10% không có ý nghĩa.
+Để giả lập mạng thật, có một chương trình đứng giữa client và gateway, cố ý làm chậm, làm mất gói và bóp băng thông. Mỗi ô ghi
+rdp-web / native, mỗi bên chỉ chạy một lượt, nên chênh nhau dưới khoảng 10% thì chưa nói lên điều gì.
 
 | Giống như | Trễ mỗi chiều | Mất gói | Giới hạn | Gõ phím, màn hình tĩnh | Cuộn | Video |
 |---|---:|---:|---:|---:|---:|---:|
@@ -42,13 +43,13 @@ chênh lệch dưới khoảng 10% không có ý nghĩa.
 | 4G yếu | 45 ms | 1% | 5 Mbps | 175 / 224 ms | 15 / 14 fps | 2 / 2 fps |
 | Đi vòng qua máy trung gian xa | 90 ms | 0 | 10 Mbps | 256 / 244 ms | 15 / 15 fps | 4 / 5 fps |
 
-Gõ và cuộn tốn ít băng thông: khoảng 0,25 Mbps khi gõ trên màn hình tĩnh và 1,2 đến 1,9 Mbps khi cuộn. Đoạn video này cố tình khó nén nên
-dùng hết mức có được, tới 42 Mbps.
+Gõ và cuộn tốn rất ít băng thông: khoảng 0,25 Mbps khi gõ trên màn hình đứng yên, 1,2 đến 1,9 Mbps khi cuộn. Riêng đoạn video thử được cố
+tình làm cho khó nén, nên nó ăn hết mức có được, tới 42 Mbps.
 
 ## lamco-rdp-server
 
-Cấu hình mặc định của nó làm mất nhiều hơn phần bất kỳ client nào bù lại được. Bản 1.4.6 trên Sway, 1280 × 720, mỗi cấu hình hai lượt, dùng
-bộ đếm của chính rdp-web (từ lúc gõ phím tới khung hình kế tiếp):
+Nếu bạn dùng lamco-rdp-server, nên chỉnh cấu hình của nó: để mặc định thì chậm tới mức client nào cũng không bù lại nổi. Số dưới đây đo
+bản 1.4.6 trên Sway, 1280 × 720, mỗi cấu hình hai lượt, bằng bộ đếm của chính rdp-web (từ lúc gõ phím tới khung hình kế tiếp):
 
 | Cấu hình | Từ gõ phím tới hình mới | Cuộn |
 |---|---:|---:|
@@ -59,7 +60,7 @@ bộ đếm của chính rdp-web (từ lúc gõ phím tới khung hình kế ti�
 ## Cách đo
 
 - **Máy:** máy ảo trên cloud, 4 nhân Intel Xeon 2,1 GHz, **không có GPU**. Máy chủ, client và trình duyệt cùng chạy trên đó, nên con số
-  tuyệt đối xấu hơn PC thật. Hãy so các cột với nhau, đừng so với màn hình của bạn.
+  tuyệt đối sẽ kém hơn PC thật. Bạn hãy so các cột với nhau, đừng so với màn hình của mình.
 - **Máy chủ:** shadow server của FreeRDP 3.35.0, H.264 (AVC420), tối đa 60 fps, giống nhau cho mọi client.
 - **rdp-web:** repo này ở bản 1.0.0, trong Chromium 159, qua gateway của nó.
 - **FreeRDP native:** `xfreerdp` 3.35.0. **Chưa** đo client của Microsoft.
@@ -69,11 +70,11 @@ bộ đếm của chính rdp-web (từ lúc gõ phím tới khung hình kế ti�
 - **Cảnh thử:** desktop tĩnh, một trang code cuộn liên tục, và hình nhiễu chuyển động toàn màn hình ("video").
 - **Ngày đo:** 28/12/2026.
 
-Những gì con số này chưa cho thấy: máy Windows thật, GPU thật, điện thoại thật, và cảm giác khi làm việc nhiều giờ.
+Những con số này chưa nói được gì về máy Windows thật, GPU thật, điện thoại thật, hay cảm giác khi ngồi làm việc nhiều giờ liền.
 
 ## Tự đo
 
-Đầu tệp `bench/run.sh` có ghi những thứ cần cài. Ví dụ:
+Bạn muốn đo trên máy mình? Đầu tệp `bench/run.sh` có ghi những thứ cần cài. Ví dụ:
 
 ```sh
 FREERDP=<bản build FreeRDP có shadow server và xfreerdp> bench/run.sh rdp-web
@@ -81,4 +82,4 @@ FREERDP=... bench/run.sh native
 FREERDP=... NET="25 0 30 5" bench/run.sh rdp-web        # 25 ms mỗi chiều, không mất gói, 30 Mbit/s, dao động 5 ms
 ```
 
-Rất mong nhận kết quả từ các máy khác qua [issue](https://github.com/LongCX/rdp-web/issues).
+Đo xong, bạn gửi kết quả qua [issue](https://github.com/LongCX/rdp-web/issues) giúp mình nhé, máy nào cũng quý.
