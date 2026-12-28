@@ -6,7 +6,7 @@ Con số ở đây đều do `bench/run.sh` trong repo đo ra. Công cụ này k
 ảnh trên màn hình client 1000 lần mỗi giây, rồi ghi lại lúc điểm đó đổi màu. Số khung hình cũng đếm như vậy, từ những hình thật sự hiện ra.
 
 **Nói gọn:** trên máy đo này, rdp-web cuộn mượt ngang client FreeRDP native (phần mềm cài thẳng trên máy). Gõ phím thì chậm hơn chừng
-6 đến 20 ms, và tốn CPU khoảng gấp đôi.
+6 đến 21 ms, và tốn CPU khoảng gấp đôi.
 
 ## Cùng một máy, không có độ trễ mạng
 

@@ -7,7 +7,7 @@ watches one pixel on the client's display 1000 times a second, and notes when it
 same way, from pictures that really appeared.
 
 **In short:** on this test machine rdp-web scrolls as smoothly as the native FreeRDP client. A key press takes about 6 to
-20 ms longer, and it uses about twice the CPU.
+21 ms longer, and it uses about twice the CPU.
 
 ## Same machine, no network delay
 
