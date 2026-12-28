@@ -1,5 +1,5 @@
 // Collects the licenses of everything inside a package into release/THIRD-PARTY.txt:
-// licenses/ for the page and the core, the crates' own files for the gateway.
+// licenses/ for the page and the core, the crates' own files (or gateway/licenses/) for the gateway.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -33,7 +33,8 @@ for (const p of packages) {
     (f) => /^(license|licence|copying|notice|unlicense)/i.test(f) && !f.includes('.d'),
   );
   if (files.length) for (const f of files) add(readFileSync(join(folder, f), { encoding: 'utf8' }).trim(), name);
-  else add(`(no file in the package; declared as ${p.license})`, name);
+  // some crates are published without their text: ours is a copy from their repository
+  else add(readFileSync(`gateway/licenses/${p.name}.txt`, 'utf8').trim(), name);
 }
 
 const line = '='.repeat(80);
