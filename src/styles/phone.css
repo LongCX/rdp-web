@@ -21,8 +21,26 @@
     margin: 0;
   }
 }
-#phone {
+#phone,
+#room {
   display: none;
+}
+/* Never seen, only measured: the part of the screen for the remote desktop. Beside the notch and the line at the
+   bottom of an iPhone, and beside the two buttons, or they would cover a corner of the desktop for good. */
+body.phone #room {
+  --buttons: 48px;
+  display: block;
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) max(var(--buttons), env(safe-area-inset-bottom))
+    env(safe-area-inset-left);
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (orientation: landscape) {
+  body.phone #room {
+    inset: env(safe-area-inset-top) max(var(--buttons), env(safe-area-inset-right)) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
 }
 body.phone.session #phone {
   display: block;
@@ -92,6 +110,7 @@ body.phone #recording.shown {
 #pointer img {
   position: absolute;
   max-width: none;
+  scale: var(--usual, 1);
 }
 #pointer:has(img) svg,
 #pointer.none {
@@ -114,13 +133,19 @@ body.phone #recording.shown {
   position: fixed;
   z-index: 2;
   top: 0;
-  right: calc(10px + env(safe-area-inset-right));
-  margin-top: -12px;
+  right: calc(10px + env(safe-area-inset-bottom) / 2); /* away from the round corner */
+  margin-top: -2px;
   display: flex;
-  flex-direction: column;
   border-radius: 12px;
   background: #0f4351d9;
   box-shadow: 0 0 0 1px #ffffff24;
+}
+@media (orientation: landscape) {
+  #pill {
+    flex-direction: column;
+    right: calc((max(48px, env(safe-area-inset-right)) - 44px) / 2);
+    margin-top: -12px;
+  }
 }
 #pill button {
   display: grid;

@@ -4,7 +4,7 @@ Wants=network-online.target
 After=network-online.target tailscaled.service
 
 [Service]
-ExecStart=/usr/local/bin/rdp-web-gateway /etc/rdp-web.toml
+ExecStart=/usr/local/bin/rdp-web-gateway
 Restart=on-failure
 DynamicUser=yes
 CapabilityBoundingSet=

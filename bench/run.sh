@@ -24,7 +24,7 @@ export DISPLAY=:1; log=server bg $far "$FREERDP/server/shadow/cli/freerdp-shadow
 export DISPLAY=:2
 case $C in
   native) log=client bg $near "$FREERDP/client/X11/xfreerdp" /v:$HOST:13389 /u:test /p:test /cert:ignore /sec:tls /size:$SIZE -decorations /window-position:0x0 $G; P=client/X11/xfreerdp; sleep 4;;
-  rdp-web) printf 'listen="%s:8080"\nudp="%s:8443"\n[[machine]]\nname="bench"\nhost="127.0.0.1"\nport=13389\n' $HOST $HOST > out/gw.toml
+  rdp-web) printf 'listen="%s:8080"\nudp="%s:8443"\nnetworks=["127.0.0.1/32"]\nport=13389\n' $HOST $HOST > out/gw.toml
     GW=$(ls -t ../gateway/target/*/release/rdp-web-gateway ../gateway/target/release/rdp-web-gateway 2>/dev/null | grep -v aarch64 | head -1)
     log=gateway bg $far "$GW" out/gw.toml; sleep .5; [ $K = prog ] && export QUERY=?noh264; log=client bg $near node rdp-web.cjs; P=bench/prof;;
   freerdp-web) log=page bg python3 "$FREERDP_WEB_SERVE" 8081 "$FREERDP_WEB"; log=bridge bg node bridge.cjs 6082 127.0.0.1 13389; sleep 1

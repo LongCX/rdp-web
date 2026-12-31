@@ -1,8 +1,9 @@
 // The browser windows that show the remote desktop: the page itself and, when asked, one more on
 // each other local screen.
 import { language, t } from '../i18n';
-import { arrange, type Monitor, type Region } from './layout';
-import { phone, phoneDesktop, View } from '../phone/view';
+import { arrange, type Monitor, type Place, type Region } from './layout';
+import { phoneDesktop, sharpens } from '../phone/desktop';
+import { phone, room, View } from '../phone/view';
 
 interface Details {
   screens: Detailed[];
@@ -14,10 +15,13 @@ interface Detailed extends Screen {
   devicePixelRatio: number;
 }
 
+type Wanted = Pick<Place, 'pixels' | 'scale' | 'millimetres'>;
+
 export class RemoteWindow {
   canvas!: HTMLCanvasElement;
   readonly view = new View(); // on a phone
   region: Region = { x: 0, y: 0, width: 0, height: 0 }; // what it shows of the remote desktop
+  private asked?: Wanted & { across: number }; // on a phone
 
   constructor(
     readonly window: Window,
@@ -33,17 +37,43 @@ export class RemoteWindow {
     this.canvas.tabIndex = 0;
   }
 
-  /** In screen pixels, within the protocol's limits. */
-  pixels(): [number, number] {
-    if (phone) return phoneDesktop();
-    const size = (v: number) => Math.max(200, Math.min(8192, Math.floor(v * this.window.devicePixelRatio))) & ~1;
-    return [size(this.window.innerWidth), size(this.window.innerHeight)];
+  /** The desktop that suits it: in screen pixels, within the protocol's limits. */
+  wanted(): Wanted {
+    if (phone) return this.wantedOnPhone();
+    const { devicePixelRatio: ratio, innerWidth, innerHeight, screen } = this.window;
+    const size = (v: number) => Math.max(200, Math.min(8192, Math.floor(v * ratio))) & ~1,
+      millimetres = (v: number) => Math.round((v * 25.4) / 96);
+    return {
+      pixels: [size(innerWidth), size(innerHeight)],
+      scale: Math.max(100, Math.min(500, Math.round(ratio * 100))),
+      millimetres: [millimetres(screen.width), millimetres(screen.height)], // a small window is no phone
+    };
+  }
+
+  private wantedOnPhone(): Wanted {
+    const { width, height } = room();
+    if (this.asked && this.view.below && width === this.asked.across) return this.asked; // only the keyboard is in the way
+    const { pixels, scale } = phoneDesktop({ width, height }, devicePixelRatio, this.sharp === true);
+    // As large as on a computer's screen. What bi-os takes for a phone gets 720 pixels in a row, whatever it asks for.
+    const millimetres = (v: number) => Math.round((((v / scale) * 100) / 96) * 25.4);
+    this.asked = { pixels, scale, millimetres: [millimetres(pixels[0]), millimetres(pixels[1])], across: width };
+    return this.asked;
+  }
+
+  /** Whether a phone's user prefers a sharp picture to a smooth one; undefined where there is no difference. */
+  get sharp(): boolean | undefined {
+    if (!phone || !sharpens(room(), devicePixelRatio)) return undefined;
+    return localStorage.getItem('sharp') === 'yes';
   }
 
   // One remote pixel is one screen pixel, unless the remote desktop is larger than the window:
   // a server that shares a physical screen keeps that screen's size.
   fit() {
-    if (phone) return this.view.fit(this.canvas, this.region);
+    if (phone) {
+      const { pixels = [], scale = 100 } = this.asked ?? {},
+        given = pixels[0] === this.region.width && pixels[1] === this.region.height;
+      return this.view.fit(this.canvas, this.region, given ? scale / 100 : 1);
+    }
     const w = this.window,
       { width, height } = this.region;
     const scale = Math.min(1 / w.devicePixelRatio, w.innerWidth / width, w.innerHeight / height);
@@ -108,7 +138,7 @@ export class Screens {
       throw e;
     }
     // until the windows keep their new sizes
-    const sizes = () => String(screens.windows.map((w) => w.pixels()));
+    const sizes = () => String(screens.windows.map((w) => w.wanted().pixels));
     for (let last = '', same = 0, i = 0; same < 3 && i < 15; i++) {
       await new Promise((r) => setTimeout(r, 20));
       same = sizes() === last ? same + 1 : 0;
@@ -189,15 +219,8 @@ export class Screens {
   layout(): Monitor[] {
     return arrange(
       this.windows.map((w) => {
-        const s = w.screen ?? { left: 0, top: 0, width: 1, height: 1 };
-        return {
-          left: s.left,
-          top: s.top,
-          width: s.width,
-          height: s.height,
-          pixels: w.pixels(),
-          scale: phone ? 100 : Math.max(100, Math.min(500, Math.round(w.window.devicePixelRatio * 100))),
-        };
+        const { left, top, width, height } = w.screen ?? { left: 0, top: 0, width: 1, height: 1 };
+        return { left, top, width, height, ...w.wanted() };
       }),
     );
   }

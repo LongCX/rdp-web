@@ -8,6 +8,7 @@ export interface BarState {
   recording: boolean; // a program over there listens
   screens: number; // in use
   available: number; // here
+  sharp?: boolean; // on a phone whose screen can show more
 }
 type Panel = 'screens' | 'more' | 'ask';
 type Action = 'sound' | 'microphone' | 'one' | 'all' | 'fullscreen' | 'files' | 'secure' | 'leave' | 'accept';

@@ -1,6 +1,8 @@
-use serde::{Deserialize, Serialize};
-use std::{collections::HashSet, net::SocketAddr};
+use crate::network::Network;
+use serde::Deserialize;
+use std::net::SocketAddr;
 
+/// Everything has a default, so there need not be a file.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -11,17 +13,14 @@ pub struct Config {
     /// Extra names the page may be opened under, see `web::known_host`.
     #[serde(default)]
     pub hostnames: Vec<String>,
-    #[serde(rename = "machine", default)]
-    pub machines: Vec<Machine>,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Machine {
-    pub name: String,
-    pub host: String,
+    /// Where to look for computers, instead of the local networks that this machine is part of.
+    pub networks: Option<Vec<Network>>,
+    /// Where Remote Desktop listens on them.
     #[serde(default = "default_port")]
     pub port: u16,
+    /// The computers, which had to be listed before they were found by themselves. No longer used.
+    #[serde(rename = "machine", default)]
+    pub listed: Vec<toml::Value>,
 }
 
 fn default_listen() -> SocketAddr {
@@ -33,20 +32,7 @@ fn default_port() -> u16 {
 }
 
 pub fn parse(text: &str) -> Result<Config, String> {
-    let config: Config = toml::from_str(text).map_err(|e| e.to_string())?;
-    if config.machines.is_empty() {
-        return Err("no [[machine]] is configured".into());
-    }
-    let mut seen = HashSet::new();
-    for m in &config.machines {
-        if m.host.is_empty() || m.host.contains(['/', ' ']) {
-            return Err(format!("machine \"{}\": bad host \"{}\"", m.name, m.host));
-        }
-        if !seen.insert((&m.host, m.port)) {
-            return Err(format!("{}:{} is listed twice", m.host, m.port));
-        }
-    }
-    Ok(config)
+    toml::from_str(text).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -54,20 +40,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn example_is_valid() {
-        let c = parse(include_str!("../rdp-web.toml")).unwrap();
-        assert_eq!(c.listen, default_listen());
-        assert_eq!(c.machines[0].port, 3389);
+    fn nothing_has_to_be_configured() {
+        let c = parse("").unwrap();
+        assert_eq!((c.listen, c.port), (default_listen(), 3389));
+        assert!(c.networks.is_none() && c.udp.is_none() && c.hostnames.is_empty());
+    }
+
+    #[test]
+    fn the_file_of_an_earlier_version_still_works() {
+        let c = parse(
+            "listen = '127.0.0.1:9000'\n[[machine]]\nname='a'\nhost='x'\n[[machine]]\nname='b'\nhost='y'\nport=1",
+        );
+        let c = c.unwrap();
+        assert_eq!((c.listen.port(), c.listed.len()), (9000, 2));
     }
 
     #[test]
     fn mistakes_are_reported() {
+        assert_eq!(
+            parse("networks = ['10.1.0.0/24', '10.2.0.0/22']")
+                .unwrap()
+                .networks
+                .unwrap()
+                .len(),
+            2
+        );
+        assert!(parse("networks = []").unwrap().networks.unwrap().is_empty());
         for bad in [
-            "",
-            "[[machine]]\nname='a'",
-            "[[machine]]\nname='a'\nhost='x'\nprot=1",
-            "[[machine]]\nname='a'\nhost='rdp://x'",
-            "[[machine]]\nname='a'\nhost='x'\n[[machine]]\nname='b'\nhost='x'",
+            "prot = 1",
+            "port = 'x'",
+            "networks = ['10.1.0.0']",
+            "networks = ['10.0.0.0/8']",
+            "listen = 8080",
         ] {
             assert!(parse(bad).is_err(), "{bad}");
         }

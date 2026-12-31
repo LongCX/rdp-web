@@ -1,7 +1,7 @@
 // One connection of a session: its worker, and everything that lasts only as long.
 import { number, t } from '../i18n';
 import { $, setText } from '../page/dom';
-import { id } from '../page/login';
+import { ids } from '../page/machines';
 import { Phone } from '../phone/phone';
 import { phone } from '../phone/view';
 import type { FromWorker, Input, ToWorker } from '../worker/protocol';
@@ -177,12 +177,12 @@ export class Connection {
 
   private async checkCertificate(fingerprint: string) {
     const { login, connected, request } = this.session;
-    const key = `cert:${id(request.machine)}`;
-    const known = localStorage.getItem(key);
-    if (known !== fingerprint) {
+    const keys = ids(request.machine).map((i) => `cert:${i}`);
+    const known = keys.map((key) => localStorage.getItem(key));
+    if (!known.includes(fingerprint)) {
       if (connected) return this.session.finish(t.certificateChanged);
-      await login.trust(fingerprint, !!known);
-      localStorage.setItem(key, fingerprint);
+      await login.trust(fingerprint, known.some(Boolean));
+      localStorage.setItem(keys[0], fingerprint);
     }
     login.step(2);
     this.send({ type: 'certificate', ok: true });
@@ -245,6 +245,10 @@ export class Connection {
       this.settle();
     };
     w.window.addEventListener('resize', resized, { signal });
+    if (!phone) return;
+    const room = new ResizeObserver(resized); // turned, or the browser's own bars come and go
+    room.observe($('room'));
+    signal.addEventListener('abort', () => room.disconnect());
   }
 
   /** Asks for a desktop that fits the windows. */
@@ -292,6 +296,11 @@ export class Connection {
         session.draw();
       },
       accept: () => void this.allowMicrophone(),
+      sharper: () => {
+        localStorage.setItem('sharp', this.session.windows[0].sharp ? 'no' : 'yes');
+        this.layout();
+        this.session.draw();
+      },
       one: () => {
         this.session.screensChange();
         this.session.screens.shrink();

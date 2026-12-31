@@ -2,7 +2,8 @@
 
 use crate::{
     bridge,
-    config::{Config, Machine},
+    config::Config,
+    find::{Finder, Overview},
     sessions::{Session, Sessions},
     udp::{Ticket, Udp},
 };
@@ -16,12 +17,7 @@ use axum::{
 };
 use rust_embed::RustEmbed;
 use serde::Deserialize;
-use std::{
-    net::IpAddr,
-    sync::Arc,
-    time::{Duration, Instant},
-};
-use tokio::{net::TcpStream, sync::Mutex, time::timeout};
+use std::{net::IpAddr, sync::Arc};
 use tower_http::compression::CompressionLayer;
 
 #[derive(RustEmbed)]
@@ -29,10 +25,10 @@ use tower_http::compression::CompressionLayer;
 struct Page;
 
 struct App {
-    config: Config,
+    hostnames: Vec<String>,
+    finder: Arc<Finder>,
     udp: Arc<Udp>,
     sessions: Sessions,
-    status: Mutex<Option<(Instant, Vec<Option<u32>>)>>,
 }
 
 #[derive(Deserialize)]
@@ -42,14 +38,13 @@ struct Caller {
 
 pub fn app(config: Config) -> Router {
     let app = Arc::new(App {
+        hostnames: config.hostnames,
+        finder: Arc::new(Finder::new(config.networks, config.port)),
         udp: Udp::new(config.udp),
         sessions: Sessions::default(),
-        status: Mutex::default(),
-        config,
     });
     Router::new()
         .route("/api/machines", get(machines))
-        .route("/api/status", get(status))
         .route("/api/ping", get(|| async { StatusCode::NO_CONTENT }))
         .fallback(get(file))
         .layer(CompressionLayer::new())
@@ -59,36 +54,8 @@ pub fn app(config: Config) -> Router {
         .with_state(app)
 }
 
-async fn machines(State(app): State<Arc<App>>) -> Json<Vec<Machine>> {
-    Json(app.config.machines.clone())
-}
-
-/// For each machine, how many ms it takes to connect to it; null if it doesn't answer.
-async fn status(State(app): State<Arc<App>>) -> Json<Vec<Option<u32>>> {
-    // one check serves all who ask at the time
-    let mut last = app.status.lock().await;
-    if let Some((_, status)) = last.as_ref().filter(|(at, _)| at.elapsed() < Duration::from_secs(8)) {
-        return Json(status.clone());
-    }
-    let checks: Vec<_> = app
-        .config
-        .machines
-        .iter()
-        .cloned()
-        .map(|m| {
-            tokio::spawn(async move {
-                let start = Instant::now();
-                let tcp = timeout(Duration::from_secs(2), TcpStream::connect((m.host.as_str(), m.port))).await;
-                matches!(tcp, Ok(Ok(_))).then(|| start.elapsed().as_millis() as u32)
-            })
-        })
-        .collect();
-    let mut status = Vec::new();
-    for check in checks {
-        status.push(check.await.ok().flatten());
-    }
-    *last = Some((Instant::now(), status.clone()));
-    Json(status)
+async fn machines(State(app): State<Arc<App>>) -> Json<Overview> {
+    Json(app.finder.overview())
 }
 
 async fn connect(
@@ -132,11 +99,8 @@ fn allowed(
         return Err((StatusCode::FORBIDDEN, "wrong origin"));
     }
     let machine = app
-        .config
-        .machines
-        .iter()
-        .find(|m| m.host == host && m.port == port)
-        .cloned()
+        .finder
+        .machine(host, port)
         .ok_or((StatusCode::NOT_FOUND, "unknown machine"))?;
     // set by `tailscale serve`; only used for the log
     let who = headers
@@ -199,10 +163,10 @@ async fn guard(State(app): State<Arc<App>>, request: Request, next: Next) -> Res
         .get(header::HOST)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    if !known_host(host, &app.config.hostnames) {
+    if !known_host(host, &app.hostnames) {
         return (
             StatusCode::MISDIRECTED_REQUEST,
-            "unknown host name; add it to hostnames in the configuration",
+            "unknown host name; add it to hostnames in /etc/rdp-web.toml",
         )
             .into_response();
     }

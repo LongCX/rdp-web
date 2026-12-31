@@ -13,7 +13,7 @@ cp LICENSE release/; node licenses.mjs
 for name in x86_64:amd64 aarch64:arm64; do
   arch=${name%:*}
   (cd gateway && cargo build --release --locked --target $arch-unknown-linux-musl)
-  tar -czf release/rdp-web-gateway-linux-${name#*:}.tar.gz -C "$PWD/release" LICENSE THIRD-PARTY.txt -C "$PWD/gateway" rdp-web.toml rdp-web.service \
+  tar -czf release/rdp-web-gateway-linux-${name#*:}.tar.gz -C "$PWD/release" LICENSE THIRD-PARTY.txt -C "$PWD/gateway" rdp-web.service \
     -C "$PWD/gateway/target/$arch-unknown-linux-musl/release" rdp-web-gateway
 done
 rm release/LICENSE release/THIRD-PARTY.txt

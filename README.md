@@ -25,8 +25,8 @@ no ports to open, and no picture that lags behind your typing.
   files, sound, microphone and several screens work in both directions.
 - **It stays private.** Your computers are reachable only inside your own [Tailscale](https://tailscale.com) network. RDP is
   encrypted from the browser to the computer; the gateway only passes bytes on.
-- **It is one small program.** A single 14 MB program on any Linux machine serves the page and connects all your computers. No
-  database, no containers, no agents on your computers.
+- **It is one small program.** A single 14 MB program on any Linux machine serves the page, finds your computers by itself
+  and connects them. No list to keep, no database, no containers, no agents on your computers.
 
 ## What it does well
 
@@ -66,27 +66,19 @@ Chrome or Edge.
    ```sh
    tar -xzf rdp-web-gateway-linux-amd64.tar.gz
    sudo install -m 755 rdp-web-gateway /usr/local/bin/
-   sudo install -m 644 rdp-web.toml /etc/
    sudo install -m 644 rdp-web.service /etc/systemd/system/
    ```
 
-2. List your computers in `/etc/rdp-web.toml`:
-
-   ```toml
-   [[machine]]
-   name = "Workstation"
-   host = "workstation"        # its name on your tailnet
-   ```
-
-3. Start it, and put the page on your tailnet:
+2. Start it, and put the page on your tailnet:
 
    ```sh
    sudo systemctl enable --now rdp-web
    sudo tailscale serve --bg 8080
    ```
 
-Open the address it prints. The **[user guide](docs/guide.md)** covers preparing Windows and Linux computers, shortcuts,
-phones and security.
+Open the address it prints. The page lists the computers with Remote Desktop that it finds in the gateway's own network
+and on your tailnet. The **[user guide](docs/guide.md)** covers preparing Windows and Linux computers, shortcuts, phones
+and security.
 
 ## What to expect
 

@@ -82,7 +82,7 @@ export class Phone {
     private w: RemoteWindow,
     name: string,
     private state: () => BarState,
-    private actions: Record<'sound' | 'microphone' | 'files' | 'leave', () => void>,
+    private actions: Record<'sound' | 'microphone' | 'sharper' | 'files' | 'leave', () => void>,
     private event: Event,
     private clipboard: PageClipboard,
     private signal: AbortSignal,
@@ -93,9 +93,10 @@ export class Phone {
     this.sheet(name);
     view.moved = () => {
       const p = $('pointer'),
-        s = Math.max(0.8, view.scale);
+        [x, y] = view.pointed();
       p.hidden = this.direct;
-      p.style.transform = `translate(${view.x + view.pointer[0] * view.scale}px, ${view.area().top + view.y + view.pointer[1] * view.scale}px) scale(${s})`;
+      p.style.setProperty('--usual', String(1 / view.density));
+      p.style.transform = `translate(${x}px, ${y}px) scale(${Math.max(0.8, view.scale * view.density)})`;
     };
     touch(
       w.canvas,
@@ -144,6 +145,7 @@ export class Phone {
       const i = p.querySelector('img') ?? p.appendChild(document.createElement('img'));
       i.src = url;
       i.style.translate = `-${x}px -${y}px`;
+      i.style.transformOrigin = `${x}px ${y}px`;
     } else p.querySelector('img')?.remove();
   }
 
@@ -381,6 +383,8 @@ export class Phone {
         };
       set('sound', s.sound, s.sound ? t.soundOff : t.soundOn);
       set('microphone', s.microphone, s.microphone ? t.microphoneTurnOff : t.microphoneTurnOn);
+      set('sharper', !!s.sharp, s.sharp ? t.smoother : t.sharper);
+      sheet.querySelector<HTMLElement>('[data-do=sharper]')!.hidden = s.sharp === undefined;
     });
   }
 }

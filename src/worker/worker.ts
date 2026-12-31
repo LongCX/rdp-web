@@ -1,6 +1,7 @@
 // Hosts the WebAssembly core (network and protocol on its own thread) and the renderer.
 import { Clipboard } from './clipboard';
 import { Pace } from './pace';
+import { Recovery } from './recovery';
 import { Renderer } from './render';
 import type { Monitor } from '../session/layout';
 import { Socket } from './socket';
@@ -31,10 +32,11 @@ const log = (text: string) => post({ type: 'log', text });
 let core: Core | undefined;
 let renderer: Renderer | undefined;
 const pace = new Pace();
+const recovery = new Recovery((visible) => core?._rd_input(Input.Visible, visible ? 1 : 0, 0, 0));
 
 /** As core/client.c's Monitor; freed there. */
 function monitorsForCore(monitors: Monitor[]) {
-  const numbers = Int32Array.from(monitors.flatMap((m) => [m.x, m.y, m.width, m.height, m.scale]));
+  const numbers = Int32Array.from(monitors.flatMap((m) => [m.x, m.y, m.width, m.height, m.scale, ...m.millimetres]));
   const p = core!._malloc(numbers.byteLength);
   core!.HEAPU8.set(new Uint8Array(numbers.buffer), p);
   return p;
@@ -245,6 +247,7 @@ async function connect(request: Connect) {
       }
     },
     (regions) => post({ type: 'regions', regions }),
+    () => recovery.lost(),
     log,
   ));
   const text = new TextDecoder();
@@ -332,7 +335,7 @@ self.onmessage = ({ data: m }: MessageEvent<ToWorker>) => {
       break;
     }
     case 'visible':
-      core?._rd_input(Input.Visible, m.visible ? 1 : 0, 0, 0);
+      recovery.seen(m.visible);
       break;
     case 'certificate':
       core?._rd_cert_answer(m.ok ? 1 : 0);

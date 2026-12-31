@@ -9,6 +9,7 @@ const place = (left: number, top: number, width: number, height: number, scale =
   height,
   pixels: [width * scale, height * scale],
   scale: scale * 100,
+  millimetres: [width, height],
 });
 const at = (p: Place[]) => arrange(p).map((m) => [m.x, m.y, m.width, m.height]);
 
@@ -50,6 +51,14 @@ test('screens that touch nothing', () =>
     [0, 0, 100, 100],
     [100, 0, 50, 50],
   ]));
+test('each keeps its scale and its real size', () =>
+  assert.deepEqual(
+    arrange([place(0, 0, 1280, 720, 1.5), place(1280, 0, 1920, 1080)]).map((m) => [m.scale, m.millimetres]),
+    [
+      [150, [1280, 720]],
+      [100, [1920, 1080]],
+    ],
+  ));
 test('bounds', () =>
   assert.deepEqual(
     bounds([

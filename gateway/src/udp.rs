@@ -5,12 +5,12 @@
 //! page asks for a ticket over HTTPS first: whoever can't open the page can't connect here either.
 //! The page also learns the certificate's hash that way, so no public certificate is needed.
 
-use crate::{bridge, congestion, sessions::Session};
+use crate::{bridge, congestion, sessions::Session, tailnet};
 use serde::Serialize;
 use std::{
     collections::HashMap,
     io,
-    net::{IpAddr, SocketAddr, UdpSocket},
+    net::SocketAddr,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -54,7 +54,7 @@ impl Udp {
     /// Where to listen: as configured, or on this machine's Tailscale address while it has one.
     pub fn address(&self) -> Option<SocketAddr> {
         self.fixed
-            .or_else(|| tailscale_address().map(|ip| SocketAddr::new(ip, PORT)))
+            .or_else(|| tailnet::own_address().map(|ip| SocketAddr::new(ip, PORT)))
     }
 
     pub fn ticket(self: &Arc<Self>, mut session: Session) -> Option<Ticket> {
@@ -155,35 +155,4 @@ fn server(address: SocketAddr) -> io::Result<(ServerConfig, Vec<u8>)> {
         .with_custom_transport(identity, transport)
         .build();
     Ok((config, hash))
-}
-
-/// The address that packets to Tailscale's own DNS server would leave from; nothing is sent.
-fn tailscale_address() -> Option<IpAddr> {
-    let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
-    socket.connect("100.100.100.100:53").ok()?;
-    let ip = socket.local_addr().ok()?.ip();
-    is_tailscale(ip).then_some(ip)
-}
-
-/// 100.64.0.0/10
-fn is_tailscale(ip: IpAddr) -> bool {
-    matches!(ip, IpAddr::V4(v4) if v4.octets()[0] == 100 && v4.octets()[1] & 0xc0 == 64)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_tailscale_addresses() {
-        for (ip, expected) in [
-            ("100.64.0.1", true),
-            ("100.127.255.255", true),
-            ("100.128.0.1", false),
-            ("192.168.1.2", false),
-            ("8.8.8.8", false),
-        ] {
-            assert_eq!(is_tailscale(ip.parse().unwrap()), expected, "{ip}");
-        }
-    }
 }

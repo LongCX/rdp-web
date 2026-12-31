@@ -31,7 +31,11 @@ Khung hình lúc nào cũng trọn vẹn: các thao tác của một khung RDP �
 
 Máy chủ được trả lời sớm: khung hình được xác nhận ngay khi tới, miễn là chỉ còn nhiều nhất một khung khác đang giải mã.
 
-Mất gói cũng đỡ hại hơn, vì WebTransport kiểm soát tắc nghẽn theo cách không coi cứ mất một gói là mạng đã đầy.
+Mất gói cũng đỡ hại hơn, vì WebTransport kiểm soát tắc nghẽn theo cách không coi cứ mất một gói là mạng đã đầy. Nó cũng được gửi 64 kB
+ngay từ đầu, nên hình đầu tiên tới sớm hơn hai lượt đi về.
+
+Bộ giải mã có hỏng giữa chừng thì trang tự xin máy chủ một hình trọn vẹn mới chứ không ngồi đợi. Nhờ vậy máy chủ khỏi phải gửi lại cả
+hình theo định kỳ, đỡ tốn dữ liệu.
 
 ## Mã nguồn nằm ở đâu
 
@@ -43,7 +47,7 @@ Mất gói cũng đỡ hại hơn, vì WebTransport kiểm soát tắc nghẽn t
 | `src/worker` | TypeScript | Mạng, H.264, vẽ, định dạng clipboard, nội dung tệp |
 | `src/i18n` | TypeScript | Mọi chữ hiển thị, tiếng Anh và tiếng Việt |
 | `core` | C | Client mỏng trên thư viện FreeRDP |
-| `gateway` | Rust | Máy chủ web, kiểm tra quyền, cầu nối WebTransport và WebSocket |
+| `gateway` | Rust | Máy chủ web, tìm máy, kiểm tra quyền, cầu nối WebTransport và WebSocket |
 | `test`, `bench` | JavaScript, Python, C | Kiểm thử và đo đạc |
 
 ## Biên dịch

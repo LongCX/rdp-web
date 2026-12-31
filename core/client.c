@@ -56,7 +56,7 @@ static bool g_avc444; /* the renderer can combine the two pictures of AVC444 */
 /* The display control channel: opens on the dynamic channels' thread, is used by the protocol thread. */
 static _Atomic(DispClientContext*) g_disp; /* set once the server has sent its limits */
 #define MONITORS 16
-typedef struct { int x, y, w, h, scale; } Monitor; /* the first one is the primary; see src/layout.ts */
+typedef struct { int x, y, w, h, scale, mmW, mmH; } Monitor; /* the first one is the primary; see src/session/layout.ts */
 typedef struct { int n; Monitor m[MONITORS]; } Layout;
 static Layout g_wanted, g_asked; /* the windows' sizes and the last ones requested */
 
@@ -103,11 +103,6 @@ static UINT32 device_scale(int scale) /* the only values the protocol knows */
 	return scale >= 180 ? 180 : scale >= 140 ? 140 : 100;
 }
 
-static UINT32 millimetres(int pixels, int scale)
-{
-	return (UINT32)(pixels * 2540 / 96 / scale);
-}
-
 /* For the connection request. */
 static BOOL set_monitors(rdpSettings* s, const Layout* l)
 {
@@ -120,12 +115,13 @@ static BOOL set_monitors(rdpSettings* s, const Layout* l)
 		h = MAX(h, m->y + m->h);
 		all[i] = (rdpMonitor){ .x = m->x - l->m[0].x, .y = m->y - l->m[0].y, .width = m->w,
 			                   .height = m->h, .is_primary = i == 0, .orig_screen = (UINT32)i,
-			                   .attributes = { millimetres(m->w, m->scale), millimetres(m->h, m->scale),
-			                                   ORIENTATION_LANDSCAPE, (UINT32)m->scale,
+			                   .attributes = { (UINT32)m->mmW, (UINT32)m->mmH, ORIENTATION_LANDSCAPE, (UINT32)m->scale,
 			                                   device_scale(m->scale) } };
 	}
 	return freerdp_settings_set_uint32(s, FreeRDP_DesktopWidth, (UINT32)w) &&
 	       freerdp_settings_set_uint32(s, FreeRDP_DesktopHeight, (UINT32)h) &&
+	       freerdp_settings_set_uint32(s, FreeRDP_DesktopPhysicalWidth, (UINT32)l->m[0].mmW) &&
+	       freerdp_settings_set_uint32(s, FreeRDP_DesktopPhysicalHeight, (UINT32)l->m[0].mmH) &&
 	       freerdp_settings_set_uint32(s, FreeRDP_DesktopScaleFactor, (UINT32)l->m[0].scale) &&
 	       freerdp_settings_set_uint32(s, FreeRDP_DeviceScaleFactor, device_scale(l->m[0].scale)) &&
 	       (l->n == 1 || (freerdp_settings_set_bool(s, FreeRDP_UseMultimon, TRUE) &&
@@ -157,8 +153,8 @@ static void request_size(void)
 			.Top = m->y - first->y,
 			.Width = (UINT32)m->w,
 			.Height = (UINT32)m->h,
-			.PhysicalWidth = millimetres(m->w, m->scale),
-			.PhysicalHeight = millimetres(m->h, m->scale),
+			.PhysicalWidth = (UINT32)m->mmW,
+			.PhysicalHeight = (UINT32)m->mmH,
 			.Orientation = ORIENTATION_LANDSCAPE,
 			.DesktopScaleFactor = (UINT32)m->scale,
 			.DeviceScaleFactor = device_scale(m->scale)

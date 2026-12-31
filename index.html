@@ -28,6 +28,7 @@
         <nav aria-labelledby="yours">
           <h2 id="yours" data-t="yourMachines">Your computers</h2>
           <div id="machines"></div>
+          <p id="search" role="status" data-t="searching">Looking for computers…</p>
         </nav>
         <section id="stage">
           <div id="screens">
@@ -225,6 +226,12 @@
             <path class="off" d="M4 3.5L20 20.5" /></svg
           ><span></span>
         </button>
+        <button type="button" data-do="sharper">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5H21V19H3Z" />
+            <path d="M8 15.5L12 8L16 15.5M9.5 13H14.5" /></svg
+          ><span></span>
+        </button>
         <button type="button" data-do="files">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 15V4M8 8L12 4L16 8" />
@@ -239,6 +246,7 @@
         </button>
       </div>
     </div>
+    <div id="room"></div>
     <div id="notice" role="status">
       <span></span><button type="button" class="go"></button
       ><button type="button" data-close data-t="close">Close</button>

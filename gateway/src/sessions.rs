@@ -2,7 +2,7 @@
 //! some RDP servers accept no one else meanwhile. So when the same browser connects to the same
 //! machine again, its earlier connection is closed first.
 
-use crate::config::Machine;
+use crate::find::Machine;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},

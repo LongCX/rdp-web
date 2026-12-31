@@ -1,6 +1,6 @@
 //! Copies bytes between one WebSocket and one TCP connection.
 
-use crate::{config::Machine, sessions::Session};
+use crate::{find::Machine, sessions::Session};
 use axum::extract::ws::{CloseFrame, Message, WebSocket};
 use bytes::{Bytes, BytesMut};
 use futures_util::{SinkExt, StreamExt};

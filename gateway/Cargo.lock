@@ -1085,15 +1085,17 @@ dependencies = [
 
 [[package]]
 name = "rdp-web-gateway"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "axum",
  "bytes",
  "futures-util",
  "getrandom 0.4.4",
  "quinn-proto",
+ "rcgen",
  "reqwest",
  "rust-embed",
+ "rustls",
  "serde",
  "serde_json",
  "tokio",
@@ -1101,6 +1103,7 @@ dependencies = [
  "toml",
  "tower-http 0.7.1",
  "wtransport",
+ "x509-parser",
 ]
 
 [[package]]

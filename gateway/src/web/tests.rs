@@ -1,4 +1,5 @@
 use super::*;
+use crate::identify::tests::{Kind, serve};
 use axum::body::Bytes;
 use futures_util::{SinkExt, StreamExt};
 use std::net::SocketAddr;
@@ -11,10 +12,10 @@ use tokio_tungstenite::{
     tungstenite::{Error, Message, client::IntoClientRequest},
 };
 
-/// Starts a gateway whose only machine is `target`.
+/// Starts a gateway that looks for machines at the address and the port of `target` only.
 async fn gateway(target: SocketAddr) -> SocketAddr {
     let config = crate::config::parse(&format!(
-        "hostnames = ['rdp.example.com']\nudp = '127.0.0.1:0'\n[[machine]]\nname = 'PC'\nhost = '127.0.0.1'\nport = {}",
+        "hostnames = ['rdp.example.com']\nudp = '127.0.0.1:0'\nnetworks = ['127.0.0.1/32']\nport = {}",
         target.port()
     ))
     .unwrap();
@@ -123,7 +124,7 @@ async fn unreachable_machine_gives_a_reason() {
 }
 
 #[tokio::test]
-async fn only_our_page_and_only_listed_machines() {
+async fn only_our_page_and_only_remote_desktop() {
     let target = echo_server().await;
     let gw = gateway(target).await;
     let own = format!("http://{gw}");
@@ -271,7 +272,7 @@ async fn udp_ends_with_the_machine_and_refuses_when_it_is_off() {
 }
 
 #[tokio::test]
-async fn udp_tickets_only_for_our_page_and_listed_machines() {
+async fn udp_tickets_only_for_our_page_and_remote_desktop() {
     let target = echo_server().await;
     let gw = gateway(target).await;
     assert_eq!(udp_ticket(gw, target.port(), "https://evil.example").await, Err(403));
@@ -303,14 +304,27 @@ async fn coming_back_closes_the_same_browsers_old_connection() {
 }
 
 #[tokio::test]
-async fn status_tells_which_machines_answer() {
-    let on = echo_server().await;
-    let off = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap(); // closed again
-    for (target, answers) in [(on, true), (off, false)] {
-        let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        let url = format!("http://{}/api/status", gateway(target).await);
-        let body = http.get(url).send().await.unwrap().bytes().await.unwrap();
-        let status: Vec<Option<u32>> = serde_json::from_slice(&body).unwrap();
-        assert_eq!(status.iter().map(Option::is_some).collect::<Vec<_>>(), [answers]);
+async fn the_page_gets_the_machines_that_were_found() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let target = listener.local_addr().unwrap();
+    serve(listener, Kind::Desktop("DESKTOP-7"), rustls::ALL_VERSIONS);
+    let url = format!("http://{}/api/machines", gateway(target).await);
+    let http = reqwest::Client::builder().no_proxy().build().unwrap();
+    let mut answer = serde_json::Value::Null;
+    for i in 0..100 {
+        let body = http.get(&url).send().await.unwrap().bytes().await.unwrap();
+        answer = serde_json::from_slice(&body).unwrap();
+        assert!(i > 0 || answer["searching"] == true);
+        if answer["searching"] == false {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
+    let machine = &answer["machines"][0];
+    assert!(machine["ms"].as_u64().is_some_and(|ms| ms < 500), "{answer}");
+    assert_eq!(
+        (&machine["name"], &machine["host"]),
+        (&"DESKTOP-7".into(), &"127.0.0.1".into())
+    );
+    assert_eq!(machine["port"], target.port());
 }

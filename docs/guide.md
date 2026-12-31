@@ -21,9 +21,7 @@ Download the package for it from [Releases](https://github.com/LongCX/rdp-web/re
 ```sh
 tar -xzf rdp-web-gateway-linux-amd64.tar.gz
 sudo install -m 755 rdp-web-gateway /usr/local/bin/
-sudo install -m 644 rdp-web.toml /etc/
 sudo install -m 644 rdp-web.service /etc/systemd/system/
-sudo nano /etc/rdp-web.toml                  # list your computers here
 sudo systemctl enable --now rdp-web
 sudo tailscale serve --bg 8080               # puts the page on your tailnet, with HTTPS
 ```
@@ -35,13 +33,33 @@ The last command prints an address like `https://<gateway>.<tailnet>.ts.net`. Op
 To update, install the new `rdp-web-gateway` in the same way and run `sudo systemctl restart rdp-web`.
 `rdp-web-gateway --version` prints the version; `journalctl -u rdp-web -f` shows the log.
 
+### How it finds your computers
+
+While somebody has the page open, the gateway looks for Remote Desktop at port 3389 of
+
+- every address in the networks that it is connected to, such as 192.168.1.1 to 192.168.1.254, and
+- every computer of your tailnet that is online.
+
+A computer that you switch on shows up within a minute. One that is switched off stays in the list for a day, as "No
+answer". The name comes from Tailscale, from your router, from the computer itself or from its certificate; if none of them
+knows one, you see the address.
+
 ### Configuration
+
+Nothing has to be configured. To change something, write it into `/etc/rdp-web.toml` and run
+`sudo systemctl restart rdp-web`:
 
 | Key | Meaning |
 |---|---|
-| `listen` | Where the page is served. Keep it on `127.0.0.1` and let `tailscale serve` add HTTPS. |
+| `networks` | Where to look instead of the gateway's own networks, for example `["192.168.1.0/24", "10.0.5.0/24"]`. `[]` leaves only Tailscale. |
+| `port` | Where Remote Desktop listens on your computers, if it is not 3389. |
+| `listen` | Where the page is served. Default: `"127.0.0.1:8080"`, so that `tailscale serve` can add HTTPS. |
 | `udp` | Address of the UDP path. Default: this machine's Tailscale address, port 8443. |
-| `[[machine]]` | One block for each computer: `name`, `host`, and `port` if it is not 3389. |
+| `hostnames` | Other names that you open the page under, if you put a web server of your own in front of it. |
+
+> **On a rented server, set `networks = []`.** The computers around it are not yours.
+
+Versions up to 1.0.0 needed a `[[machine]]` block for each computer. These no longer do anything, and you can delete them.
 
 ## Prepare your computers
 
@@ -115,6 +133,11 @@ the computer you sit at also works, except with xrdp 0.9.
 
 *New, and not yet tried on many phones.* Two buttons in the corner open the tools and the keyboard.
 
+- **The desktop** takes the shape of your phone and turns with it; sideways, programs have more room. A server that shares a
+  screen of a fixed size keeps that size: then pinch and drag.
+- **"Sharper picture"** in the tools uses every pixel of the phone. It is 2 to 3 times as much to compress and to send, and
+  text gets tiny on servers that do not enlarge it to match, such as xrdp. Phones with fewer pixels, such as the iPhone 11,
+  have no such button: their picture is that sharp already.
 - **Fingers** work like on a touchpad, or directly where you touch. The tools show the gestures for each.
 - **Keys** that phones lack stand above the keyboard: Ctrl, Alt, Win, Esc, Tab and the arrows. Tap Ctrl, then type S for
   Ctrl+S. Tap Win twice for the Start menu.
@@ -140,7 +163,7 @@ password in memory only. A network that goes silent is noticed after about 15 se
 
 - The page listens on `127.0.0.1`. The UDP port listens on the Tailscale address, and every connection needs a
   ticket that only the page can get, valid once.
-- The gateway connects only to the computers in its configuration, and only for its own page.
+- The gateway connects only to Remote Desktop, only in its own networks and on your tailnet, and only for its own page.
 - RDP is encrypted from the browser to the computer, so the gateway cannot read what it passes on.
 - The page itself comes from the gateway, though. **Whoever controls the gateway could change the page and steal
   passwords.** Run it on a machine you trust.
@@ -150,11 +173,14 @@ password in memory only. A network that goes silent is noticed after about 15 se
 
 | You see | Try |
 |---|---|
-| "No answer" next to a computer | Is it on, awake, on Tailscale, and does it allow Remote Desktop? |
+| A computer is not in the list | Is it on and awake, does it allow Remote Desktop, and is it [where the gateway looks](#how-it-finds-your-computers)? |
+| Only the address of a computer is shown | Give it a name in your router, or put it on your tailnet |
+| "No answer" next to a computer | Is it on, awake and connected to the network? |
 | Alt+Tab acts on this computer | Go full screen, and allow the page to keep shortcuts (icon next to the address) |
 | `TCP` in the menu | See [Poor networks](#poor-networks) |
 | No sound from xrdp | Install the module named [above](#prepare-your-computers) |
 | Folders arrive without their structure | A limit of lamco 1.4.6: zip them first |
+| The picture is torn into slanted lines, in a window on a computer | A fault of lamco 1.4.6 on some graphics cards: use full screen, or make the window wider or narrower |
 | Accented letters or emoji missing with xrdp 0.9 | A limit of that version |
 
 For anything else, [open an issue](https://github.com/LongCX/rdp-web/issues) with the output of

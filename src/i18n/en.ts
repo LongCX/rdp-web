@@ -17,7 +17,10 @@ export const en = {
   checking: 'Checking',
   offline: 'No answer',
   online: (ms: number) => `Ready, ${ms} ms`,
-  offlineHint: 'This computer does not answer. Check that it is on, awake and connected to Tailscale.',
+  searching: 'Looking for computers in the network of the gateway and on Tailscale…',
+  noneFound:
+    'No computer with Remote Desktop was found. Check that it is on, awake, and in the network of the gateway or on Tailscale.',
+  offlineHint: 'This computer does not answer. Check that it is on, awake and connected to the network.',
   noMachines: (why: string) => `Could not get the list of computers: ${why}`,
   unsupported:
     'This browser lacks something this page needs. Use a current Chrome, Edge or Safari, and open the page through https or localhost.',
@@ -147,6 +150,8 @@ export const en = {
   movesView: 'Moves the view',
   microphoneTurnOn: 'Turn the microphone on',
   microphoneTurnOff: 'Turn the microphone off',
+  sharper: 'Sharper picture',
+  smoother: 'Smoother picture',
   sendFilesOrPhotos: 'Send files or photos',
 };
 

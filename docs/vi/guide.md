@@ -21,9 +21,7 @@ cho máy ARM 64-bit. Rồi chạy:
 ```sh
 tar -xzf rdp-web-gateway-linux-amd64.tar.gz
 sudo install -m 755 rdp-web-gateway /usr/local/bin/
-sudo install -m 644 rdp-web.toml /etc/
 sudo install -m 644 rdp-web.service /etc/systemd/system/
-sudo nano /etc/rdp-web.toml                  # khai báo các máy của bạn
 sudo systemctl enable --now rdp-web
 sudo tailscale serve --bg 8080               # đưa trang ra Tailscale, có HTTPS
 ```
@@ -35,13 +33,31 @@ Lệnh cuối in ra một địa chỉ dạng `https://<gateway>.<tailnet>.ts.ne
 Khi có bản mới, bạn cài đè `rdp-web-gateway` theo cách trên rồi chạy `sudo systemctl restart rdp-web`. Muốn biết đang dùng bản nào thì
 gõ `rdp-web-gateway --version`, muốn xem nhật ký thì `journalctl -u rdp-web -f`.
 
+### Gateway tìm máy của bạn thế nào
+
+Khi có người mở trang, gateway dò Remote Desktop ở cổng 3389 của:
+
+- mọi địa chỉ trong các mạng mà nó đang nối vào, ví dụ từ 192.168.1.1 tới 192.168.1.254;
+- mọi máy đang trực tuyến trong tailnet của bạn.
+
+Máy mới bật sẽ hiện ra trong vòng một phút. Máy đã tắt còn nằm trong danh sách một ngày, ghi là "Không trả lời". Tên máy lấy từ
+Tailscale, từ router, từ chính máy đó hoặc từ chứng chỉ của nó. Không nơi nào biết tên thì trang hiện địa chỉ.
+
 ### Cấu hình
+
+Bạn không phải cấu hình gì cả. Muốn đổi gì thì ghi vào `/etc/rdp-web.toml` rồi chạy `sudo systemctl restart rdp-web`:
 
 | Khóa | Ý nghĩa |
 |---|---|
-| `listen` | Nơi phát trang. Nên giữ ở `127.0.0.1` và để `tailscale serve` thêm HTTPS. |
+| `networks` | Các mạng cần dò, thay cho những mạng gateway đang nối vào, ví dụ `["192.168.1.0/24", "10.0.5.0/24"]`. Để `[]` thì chỉ tìm trong Tailscale. |
+| `port` | Cổng Remote Desktop trên các máy của bạn, nếu khác 3389. |
+| `listen` | Nơi phát trang. Mặc định là `"127.0.0.1:8080"`, để `tailscale serve` thêm HTTPS. |
 | `udp` | Địa chỉ của đường UDP. Mặc định: địa chỉ Tailscale của máy này, cổng 8443. |
-| `[[machine]]` | Mỗi máy một khối: `name`, `host`, và `port` nếu khác 3389. |
+| `hostnames` | Những tên khác mà bạn dùng để mở trang, nếu bạn đặt máy chủ web riêng ở phía trước. |
+
+> **Trên máy chủ thuê, hãy đặt `networks = []`.** Các máy xung quanh nó không phải của bạn.
+
+Từ bản 1.0.0 trở về trước, mỗi máy cần một khối `[[machine]]`. Giờ các khối này không còn tác dụng, bạn xóa đi được.
 
 ## Chuẩn bị các máy cần điều khiển
 
@@ -115,6 +131,13 @@ xrdp 0.9.
 
 *Phần này mới làm, chưa thử trên nhiều máy.* Hai nút ở góc màn hình mở bảng công cụ và bàn phím.
 
+Desktop ở máy kia tự đổi theo hình dạng điện thoại và xoay theo máy. Chương trình nào hơi chật thì bạn xoay ngang là rộng ra. Máy chủ
+nào chia sẻ màn hình có cỡ cố định thì giữ nguyên cỡ đó, lúc ấy bạn chụm và kéo để xem.
+
+Nút **"Hình nét hơn"** trong bảng công cụ dùng hết điểm ảnh của điện thoại. Đổi lại, phải nén và gửi nhiều gấp 2 đến 3 lần. Với máy
+chủ không phóng chữ to lên theo, như xrdp, chữ sẽ rất nhỏ. Điện thoại có ít điểm ảnh như iPhone 11 không có nút này, vì hình trên đó đã
+nét sẵn từng điểm.
+
 Ngón tay của bạn làm việc như trên bàn di chuột, hoặc chạm thẳng vào chỗ cần bấm. Bảng công cụ có hướng dẫn cho từng kiểu.
 
 Những phím điện thoại không có thì nằm ngay trên bàn phím: Ctrl, Alt, Win, Esc, Tab và mũi tên. Chạm Ctrl rồi gõ S là thành Ctrl+S, chạm
@@ -140,7 +163,8 @@ sau khoảng 15 giây, và những gì bạn gõ trong lúc đó sẽ mất.
 ## Bảo mật
 
 Trang chỉ nghe trên `127.0.0.1`, tức từ chính máy gateway. Cổng UDP nghe trên địa chỉ Tailscale, và mỗi kết nối cần một "vé" dùng một
-lần mà chỉ trang mới xin được. Gateway chỉ nối tới những máy có trong cấu hình, và chỉ nhận kết nối từ trang của chính nó.
+lần mà chỉ trang mới xin được. Gateway chỉ nối tới Remote Desktop, chỉ trong các mạng của nó và trong tailnet của bạn, và chỉ nhận kết
+nối từ trang của chính nó.
 
 RDP được mã hóa từ trình duyệt tới máy kia, nên gateway không đọc được thứ nó chuyển. Tuy vậy trang web là do gateway gửi ra, nên **ai
 chiếm được gateway có thể sửa trang để lấy mật khẩu**. Hãy đặt nó trên máy bạn tin tưởng.
@@ -152,11 +176,14 @@ nhập thì vẫn cần tài khoản.
 
 | Bạn thấy | Hãy thử |
 |---|---|
-| "Không trả lời" cạnh tên máy | Máy có bật, không ngủ, đang vào Tailscale và cho phép Remote Desktop không? |
+| Danh sách thiếu một máy | Máy có bật, không ngủ, cho phép Remote Desktop, và nằm trong [nơi gateway tìm](#gateway-tìm-máy-của-bạn-thế-nào) không? |
+| Chỉ thấy địa chỉ, không thấy tên máy | Đặt tên cho máy trong router, hoặc cho máy vào tailnet |
+| "Không trả lời" cạnh tên máy | Máy có bật, không ngủ và đang có mạng không? |
 | Alt+Tab tác động máy đang ngồi | Vào toàn màn hình, và cho trang giữ phím tắt (biểu tượng cạnh thanh địa chỉ) |
 | Menu ghi `TCP` | Xem [Mạng kém](#mạng-kém) |
 | xrdp không có tiếng | Cài module nêu [ở trên](#chuẩn-bị-các-máy-cần-điều-khiển) |
 | Thư mục tới nơi bị mất cấu trúc | Giới hạn của lamco 1.4.6: hãy nén lại trước |
+| Hình trên PC bị xé thành sọc chéo khi không toàn màn hình | Lỗi của lamco 1.4.6 với một số card đồ họa: hãy dùng toàn màn hình, hoặc kéo cửa sổ rộng ra hay hẹp lại |
 | xrdp 0.9 mất chữ có dấu hoặc emoji | Giới hạn của phiên bản đó |
 
 Gặp lỗi khác? Bạn [mở issue](https://github.com/LongCX/rdp-web/issues) và dán kèm kết quả của `journalctl -u rdp-web -n 50` nhé.

@@ -1,16 +1,20 @@
 // The microphone, opened only while a program on the remote PC records.
 import type { Capture } from '../worker/protocol';
+import { recording } from './audio.ts';
 
 const voice = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 
 /** Asks for permission at connect time, so that no question comes up in the middle of a call. */
 export async function askMicrophone(): Promise<boolean> {
+  const done = recording();
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: voice });
     for (const t of stream.getTracks()) t.stop();
     return true;
   } catch {
     return false;
+  } finally {
+    done();
   }
 }
 
@@ -18,11 +22,14 @@ export class Microphone {
   private muted = false;
   private open = new Map<number, Promise<() => Promise<void>>>();
   private tracks = new Set<MediaStreamTrack>();
+  private report: (id: number, state: 'failed' | 'released') => void;
+  private changed: (on: boolean) => void;
 
-  constructor(
-    private report: (id: number, state: 'failed' | 'released') => void,
-    private changed: (on: boolean) => void,
-  ) {}
+  // no parameter properties: the tests run this file with Node's type stripping
+  constructor(report: Microphone['report'], changed: Microphone['changed']) {
+    this.report = report;
+    this.changed = changed;
+  }
 
   start(c: Capture) {
     const opening = this.capture(c);
@@ -60,7 +67,13 @@ export class Microphone {
   }
 
   private async capture(c: Capture) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...voice, channelCount: c.channels } });
+    const done = recording();
+    const stream = await navigator.mediaDevices
+      .getUserMedia({ audio: { ...voice, channelCount: c.channels } })
+      .catch((e: unknown) => {
+        done();
+        throw e;
+      });
     for (const t of stream.getTracks()) {
       t.enabled = !this.muted;
       this.tracks.add(t);
@@ -72,6 +85,7 @@ export class Microphone {
         this.tracks.delete(t);
       }
       await context.close();
+      done();
     };
     try {
       await context.audioWorklet.addModule('/core/audin_emscripten_worklet.js');

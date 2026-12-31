@@ -68,8 +68,12 @@ const near = (a, b, by = 2) => a && a.every((v, i) => Math.abs(v - b[i]) <= by);
 
   let r = remote(),
     v = await place();
-  check('the desktop is wide', r.size.join() === '1280,844' || r.size.join() === '1280,720', r.size);
-  check('it starts readable', v.scale >= 0.8, v);
+  const all = v.scale;
+  check('the desktop has the shape of the phone', r.size.join() === '768,1568', r.size);
+  check('all of it is seen', Math.abs(all - 390 / 768) < 0.001, v);
+  const pill = await p.locator('#pill').boundingBox(),
+    screen = await p.locator('.screen').boundingBox();
+  check('the buttons cover nothing of it', pill.y >= screen.y + screen.height - 0.5, [pill, screen]);
   await shot('screen');
   await slide([[200, 300]], [[140, 250]]);
   await sleep(400);
@@ -150,10 +154,11 @@ const near = (a, b, by = 2) => a && a.every((v, i) => Math.abs(v - b[i]) <= by);
     ],
   );
   const s = await place();
-  check('and pinching shows all of it', Math.abs(s.scale - 390 / 1280) < 0.01, s.scale);
+  check('and pinching shows all of it', Math.abs(s.scale - all) < 0.001, s.scale);
 
   await p.tap('#type');
   await sleep(300);
+  check('the keyboard changes no size', remote().now === '768 x 1568', remote().now);
   check('the field for typing has the focus', (await p.evaluate(() => document.activeElement.id)) === 'text', 0);
   await shot('keys');
   const keys = async (f) =>
@@ -208,11 +213,44 @@ const near = (a, b, by = 2) => a && a.every((v, i) => Math.abs(v - b[i]) <= by);
     await send('touchEnd');
   });
   check('holding: right button', got.length === 2 && got[0][3] === 3, got);
-  await p.setViewportSize({ width: 844, height: 390 });
-  await sleep(700);
+  const sharper = async () => {
+    await p.tap('#tools');
+    await p.tap('[data-do=sharper]');
+    await sleep(1500);
+  };
+  await sharper();
   v = await place();
-  check('sideways: all of it, no new size', Math.abs(v.scale - 390 / remote().size[1]) < 0.01, v);
+  check('sharper: every pixel of the screen', remote().now === '1152 x 2388' && v.scale === 0.333333, [
+    remote().now,
+    v,
+  ]);
+  got = await since(() => tap([200, 420]));
+  check('touched in the sharp picture', near(got[0]?.slice(1, 3), [(200 - v.x) / v.scale, (420 - v.y) / v.scale]), got);
+  await sharper();
+  check('and back', remote().now === '768 x 1568', remote().now);
+  await p.setViewportSize({ width: 844, height: 390 });
+  await sleep(1500);
+  v = await place();
+  r = remote();
+  check('turned: the desktop too', r.now === '1472 x 722', r.now);
+  check('and all of it is seen', Math.abs(v.scale - 390 / 722) < 0.001, v);
   await shot('wide');
+  // an iPhone 11 in Safari: hardly more pixels than a desktop needs, so each shows one, and four are out of sight at the right
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 414, height: 742, deviceScaleFactor: 2, mobile: true });
+  await sleep(1500);
+  v = await place();
+  check('few pixels: one for each', remote().now === '832 x 1388' && v.scale === 0.5 && v.x === 0 && v.y === 0, [
+    remote().now,
+    v,
+  ]);
+  got = await since(() => tap([380, 692]));
+  check('touched there', near(got[0]?.slice(1, 3), [760, 1384]), got);
+  if (process.env.SHOTS) {
+    const { data } = await cdp.send('Page.captureScreenshot'); // Playwright's own would undo the size
+    fs.writeFileSync(`${process.env.SHOTS}/few.png`, data, 'base64');
+  }
+  await p.tap('#tools');
+  check('nothing to sharpen', !(await p.isVisible('[data-do=sharper]')), 0);
   await b.close();
   process.exit(failed);
 })().catch((e) => {

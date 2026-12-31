@@ -27,7 +27,10 @@ What makes it fast:
   its own, with the network in shared memory, so FreeRDP's calls do not have to go to another thread and back.
 - **Frames stay whole.** The operations of one RDP frame are applied together, once its video is decoded.
 - **Servers are answered early.** A frame is acknowledged on arrival while at most one other is still being decoded.
-- **Losses hurt less.** WebTransport with a congestion control that does not take every lost packet for a full network.
+- **Losses hurt less.** WebTransport with a congestion control that does not take every lost packet for a full network,
+  and that begins with 64 kB on the way, so that the first picture is there two round trips earlier.
+- **A failed decoder comes back.** The page asks for a new whole picture instead of waiting for one: servers that send
+  none by themselves use less data.
 
 ## Where things are
 
@@ -39,7 +42,7 @@ What makes it fast:
 | `src/worker` | TypeScript | Network, H.264, drawing, clipboard formats, file contents |
 | `src/i18n` | TypeScript | All texts, in English and Vietnamese |
 | `core` | C | Thin client on the FreeRDP libraries |
-| `gateway` | Rust | Web server, access checks, WebTransport and WebSocket bridge |
+| `gateway` | Rust | Web server, finding computers, access checks, WebTransport and WebSocket bridge |
 | `test`, `bench` | JavaScript, Python, C | Tests and measurements |
 
 ## Build

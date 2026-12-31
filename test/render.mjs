@@ -10,8 +10,11 @@ const js = (
 const b = await chromium.launch();
 const p = await b.newPage();
 p.on('pageerror', (e) => console.log('PE', e.message));
+// only a secure page has WebCodecs
+await p.route('**/*', (route) => route.fulfill({ contentType: 'text/html', body: '<title>render</title>' }));
+await p.goto('http://localhost/');
 await p.addScriptTag({ content: js });
-const result = await p.evaluate(() => {
+const result = await p.evaluate(async () => {
   const W = 320,
     H = 200;
   const cv = new OffscreenCanvas(W, H);
@@ -142,6 +145,7 @@ const result = await p.evaluate(() => {
     () => {},
     () => told++,
     () => {},
+    () => {},
   );
   q.op(1, W, H, 0, 0, 0, null);
   const colour = (c, x, y) => [...two[c].getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join();
@@ -174,6 +178,97 @@ const result = await p.evaluate(() => {
   q.op(1, 640, 480, 0, 0, 0, null);
   expect('one monitor only', two.map((c) => c.width + 'x' + c.height).join(), '640x480,1x1');
   expect('regions told', '' + told, '2');
+  // H.264, whose pictures are whole blocks of 16 pixels: 208 rows for a desktop of 200. As in Safari, which draws all
+  // of a video picture whatever part it is asked for.
+  const drawImage = OffscreenCanvasRenderingContext2D.prototype.drawImage;
+  OffscreenCanvasRenderingContext2D.prototype.drawImage = function (source, ...at) {
+    if (source instanceof VideoFrame && at.length === 8) at = at.slice(4);
+    drawImage.call(this, source, ...at);
+  };
+  const film = new OffscreenCanvas(W, 208),
+    paint = film.getContext('2d');
+  const h264 = (above, below) =>
+    new Promise((done, failed) => {
+      paint.fillStyle = above;
+      paint.fillRect(0, 0, W, 100);
+      paint.fillStyle = below;
+      paint.fillRect(0, 100, W, 108);
+      const encoder = new VideoEncoder({
+        output: (chunk) => {
+          const data = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(data);
+          done(data);
+        },
+        error: failed,
+      });
+      encoder.configure({ codec: 'avc1.42001f', width: W, height: 208, bitrate: 4e6, avc: { format: 'annexb' } });
+      const picture = new VideoFrame(film, { timestamp: 0 });
+      encoder.encode(picture, { keyFrame: true });
+      picture.close();
+      encoder.flush().then(() => encoder.close());
+    });
+  const screen = new OffscreenCanvas(1, 1);
+  let painted = () => {},
+    pictures = 0,
+    lost = 0;
+  const v = new R.Renderer(
+    [screen],
+    [{ x: 0, y: 0, width: W, height: H }],
+    () => {},
+    () => painted(),
+    () => {},
+    () => lost++,
+    (m) => bad.push(m),
+  );
+  const video = async (above, below, ...rects) => {
+    const data = await h264(above, below),
+      bytes = new Uint8Array(rects.length * 8 + data.length);
+    bytes.set(u(...rects.flat()));
+    bytes.set(data, rects.length * 8);
+    const shown = new Promise((done) => (painted = done));
+    v.op(5, ++pictures, 0, 0, 0, 0, null);
+    v.op(7, 1, rects.length, 0, 0, 0, bytes);
+    v.op(6, pictures, 0, 0, 0, 0, null);
+    await shown;
+  };
+  // which of the three colours is strongest: H.264 does not keep them exactly
+  const seen = (x, y) => {
+    const [r, g, b] = screen.getContext('2d').getImageData(x, y, 1, 1).data;
+    return r > g && r > b ? 'red' : g > b ? 'green' : 'blue';
+  };
+  const colours = (n, want, ...places) => expect(n, places.map(([x, y]) => seen(x, y)).join(), want);
+  v.op(1, W, H, 0, 0, 0, null);
+  v.op(2, 1, W, H, 0, 0, null);
+  v.op(4, 1, 0, 0, 0, 0, null);
+  await video('#f00', '#00f', [0, 0, W, H]);
+  colours('video, all of it', 'red,red,blue,blue', [5, 5], [160, 97], [160, 102], [5, 199]);
+  await video('#0f0', '#f00', [64, 32, 128, 96]);
+  colours('video, one part', 'green,green,red,blue', [66, 34], [126, 94], [130, 60], [5, 199]);
+  await video('#00f', '#0f0', [0, 40, 64, 104], [256, 60, W, H]);
+  colours('video, two parts', 'blue,green,blue,green', [2, 97], [2, 102], [258, 97], [318, 102]);
+  colours('video, beside them', 'red,red,green,blue', [2, 38], [300, 58], [66, 34], [128, 190]);
+  OffscreenCanvasRenderingContext2D.prototype.drawImage = drawImage;
+  // A decoder that fails says so once, with the picture that is lost, and goes on with the next key frame.
+  expect('nothing lost', '' + lost, '0');
+  const decode = VideoDecoder.prototype.decode;
+  VideoDecoder.prototype.decode = function (chunk) {
+    VideoDecoder.prototype.decode = decode;
+    decode.call(this, new EncodedVideoChunk({ type: 'key', timestamp: chunk.timestamp, data: new Uint8Array(99) }));
+  };
+  const complaints = bad.length;
+  await video('#0f0', '#0f0', [0, 0, W, H]);
+  if (bad.splice(complaints).length !== 1) bad.push('a failure should be in the log');
+  expect('one lost', '' + lost, '1');
+  colours('the old picture stays', 'blue', [2, 97]);
+  const later = new Promise((done) => (painted = done));
+  v.op(5, ++pictures, 0, 0, 0, 0, null);
+  v.op(7, 1, 1, 0, 0, 0, new Uint8Array([...u(0, 0, W, H), 0, 0, 0, 1, 0x41, 0x9a, 0x02])); // no key frame
+  v.op(6, pictures, 0, 0, 0, 0, null);
+  await later;
+  expect('and the next', '' + lost, '2');
+  await video('#0f0', '#0f0', [0, 0, W, H]);
+  colours('a key frame helps', 'green', [2, 97]);
+  expect('no more', '' + lost, '2');
   return {
     frames: fid,
     acks: acks.length,

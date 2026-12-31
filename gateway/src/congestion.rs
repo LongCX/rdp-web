@@ -14,12 +14,18 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Bytes that may be on their way before the first answer. With quinn's 12 kB the first picture, of about
+/// 120 kB, took two round trips longer: 0.2 s on mobile data. They leave spread over a round trip, not at once.
+const FIRST_WINDOW: u64 = 64 * 1024;
+
 pub struct Config;
 
 impl ControllerFactory for Config {
     fn build(self: Arc<Self>, now: Instant, mtu: u16) -> Box<dyn Controller> {
+        let mut cubic = CubicConfig::default();
+        cubic.initial_window(FIRST_WINDOW);
         Box::new(Tolerant {
-            cubic: Arc::new(CubicConfig::default()).build(now, mtu),
+            cubic: Arc::new(cubic).build(now, mtu),
             link: Link::default(),
         })
     }
@@ -142,6 +148,12 @@ mod tests {
         assert!(quiet.overfull(50_000), "too much for noise");
         assert!(!after(3, |i| 42 + i % 7 * 20).overfull(2_000), "uneven delay");
         assert!(after(3, |i| 100 + i % 7).overfull(1_200), "queue");
+    }
+
+    #[test]
+    fn begins_with_a_window_that_holds_a_picture() {
+        let begin = Arc::new(Config).build(Instant::now(), 1200);
+        assert_eq!((begin.initial_window(), begin.window()), (FIRST_WINDOW, FIRST_WINDOW));
     }
 
     #[test]

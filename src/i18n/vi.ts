@@ -17,7 +17,10 @@ export const vi: Texts = {
   checking: 'Đang kiểm tra',
   offline: 'Không trả lời',
   online: (ms) => `Sẵn sàng, ${ms} ms`,
-  offlineHint: 'Máy này không trả lời. Kiểm tra máy đã bật, không ngủ và đang vào Tailscale.',
+  searching: 'Đang tìm máy trong mạng của gateway và trên Tailscale…',
+  noneFound:
+    'Chưa thấy máy nào mở Remote Desktop. Kiểm tra máy đã bật, không ngủ, và ở cùng mạng với gateway hoặc trên Tailscale.',
+  offlineHint: 'Máy này không trả lời. Kiểm tra máy đã bật, không ngủ và đang có mạng.',
   noMachines: (why) => `Không lấy được danh sách máy: ${why}`,
   unsupported:
     'Trình duyệt chưa đủ điều kiện: cần Chrome, Edge hoặc Safari bản mới, và mở trang qua https hoặc localhost.',
@@ -140,5 +143,7 @@ export const vi: Texts = {
   movesView: 'Dời khung nhìn',
   microphoneTurnOn: 'Bật micro',
   microphoneTurnOff: 'Tắt micro',
+  sharper: 'Hình nét hơn',
+  smoother: 'Hình mượt hơn',
   sendFilesOrPhotos: 'Gửi tệp hoặc ảnh',
 };

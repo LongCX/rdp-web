@@ -79,6 +79,7 @@ export class Session {
       recording: !!this.connection?.recording,
       screens: this.screens.windows.length,
       available: this.available,
+      sharp: this.screens.windows[0].sharp,
     };
   }
 

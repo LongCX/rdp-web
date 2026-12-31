@@ -29,8 +29,8 @@ Máy của bạn chỉ vào được từ trong mạng [Tailscale](https://tails
 mạng kín qua Internet). RDP, giao thức điều khiển từ xa, được mã hóa từ trình duyệt tới tận máy kia. Phần đứng giữa, gọi là gateway,
 chỉ chuyển dữ liệu qua lại.
 
-Gateway đó là một chương trình nhỏ, một tệp 14 MB. Đặt nó trên bất kỳ máy Linux nào là nó vừa phát trang web, vừa nối tới mọi máy của
-bạn. Không cần cơ sở dữ liệu, không cần container, cũng không cài thêm gì lên các máy được điều khiển.
+Gateway đó là một chương trình nhỏ, một tệp 14 MB. Đặt nó trên bất kỳ máy Linux nào là nó phát trang web, tự tìm các máy của bạn và nối
+tới chúng. Không phải khai báo máy nào, không cần cơ sở dữ liệu, không cần container, cũng không cài thêm gì lên các máy được điều khiển.
 
 ## Dùng được những gì
 
@@ -68,27 +68,18 @@ Bạn cần một máy Linux luôn bật, [Tailscale](https://tailscale.com) tr�
    ```sh
    tar -xzf rdp-web-gateway-linux-amd64.tar.gz
    sudo install -m 755 rdp-web-gateway /usr/local/bin/
-   sudo install -m 644 rdp-web.toml /etc/
    sudo install -m 644 rdp-web.service /etc/systemd/system/
    ```
 
-2. Khai báo các máy của bạn trong `/etc/rdp-web.toml`:
-
-   ```toml
-   [[machine]]
-   name = "Máy làm việc"
-   host = "workstation"        # tên máy trong tailnet
-   ```
-
-3. Chạy, rồi đưa trang ra tailnet (mạng Tailscale của bạn):
+2. Chạy, rồi đưa trang ra tailnet (mạng Tailscale của bạn):
 
    ```sh
    sudo systemctl enable --now rdp-web
    sudo tailscale serve --bg 8080
    ```
 
-Mở địa chỉ mà lệnh cuối in ra là xong. Cách chuẩn bị máy Windows và Linux, phím tắt, dùng trên điện thoại và bảo mật có trong
-**[Hướng dẫn sử dụng](docs/vi/guide.md)**.
+Mở địa chỉ mà lệnh cuối in ra là xong. Trang tự liệt kê những máy đang mở Remote Desktop trong mạng của gateway và trong tailnet. Cách
+chuẩn bị máy Windows và Linux, phím tắt, dùng trên điện thoại và bảo mật có trong **[Hướng dẫn sử dụng](docs/vi/guide.md)**.
 
 ## Đã thử tới đâu
 

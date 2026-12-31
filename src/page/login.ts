@@ -1,15 +1,10 @@
 // The page outside a session: choose a machine, log in, watch it connect.
 import { t } from '../i18n';
 import { $, setText } from './dom';
+import { id, ids, labels, pick, withChosen, type Found, type Machine } from './machines';
 import { Screens } from '../session/screens';
 import { phone } from '../phone/view';
 
-export interface Machine {
-  name: string;
-  host: string;
-  port: number;
-}
-export const id = (m: Machine) => `${m.host}:${m.port}`;
 export interface Request {
   machine: Machine;
   user: string;
@@ -35,9 +30,9 @@ const last: {
 export class Login {
   onsubmit: (r: Request) => void = () => {};
   oncancel = () => {};
-  private machines: Machine[] = [];
-  private delays: (number | null)[] = [];
-  private chosen = 0;
+  private machines: Found[] = [];
+  private chosen?: Found;
+  private buttons = new Map<string, HTMLButtonElement>();
   private phase: 'ask' | 'busy' | 'trust' = 'ask';
 
   constructor() {
@@ -57,10 +52,7 @@ export class Login {
       if (this.phase === 'ask' && !go.disabled) this.submit();
     };
     for (const b of form.querySelectorAll<HTMLElement>('[data-cancel]')) b.onclick = () => this.oncancel();
-    this.load().then(
-      () => this.watch(),
-      (e) => this.show('ask', t.noMachines(e.message)),
-    );
+    void this.watch();
   }
 
   /** `text`: what went wrong, or nothing. */
@@ -74,7 +66,12 @@ export class Login {
       e.disabled = phase !== 'ask';
     $('status').textContent = text;
     if (phase === 'busy') this.step(0);
-    else if (this.machines.length && !phone) (field('user').value ? field('password') : field('user')).focus();
+    else this.focus();
+  }
+
+  /** On a phone this would bring up its keyboard. */
+  private focus() {
+    if (this.chosen && !phone) (field('user').value ? field('password') : field('user')).focus();
   }
 
   step(now: number) {
@@ -105,53 +102,64 @@ export class Login {
     });
   }
 
-  private async load() {
-    const answer = await fetch('/api/machines');
-    if (!answer.ok) throw new Error(await answer.text());
-    this.machines = await answer.json();
-    $('machines').replaceChildren(
-      ...this.machines.map((m, i) => {
-        const b = document.createElement('button'),
-          name = document.createElement('b');
-        b.type = 'button';
-        b.className = 'unknown';
-        name.textContent = m.name;
-        b.append(document.createElement('i'), name, document.createElement('small'));
-        b.onclick = () => {
-          this.choose(i);
-          this.show('ask');
-        };
-        return b;
-      }),
-    );
-    this.choose(
-      Math.max(
-        0,
-        this.machines.findIndex((m) => id(m) === last.machine),
-      ),
-    );
-    go.disabled = false;
-    this.show('ask');
+  /** Takes what the gateway has found so far. */
+  private list(found: Found[], searching: boolean) {
+    this.machines = withChosen(found, this.chosen, searching);
+    if (this.chosen) this.chosen = this.machines.find((m) => ids(m).includes(id(this.chosen!)));
+    const buttons = this.machines.map((m) => this.buttons.get(id(m)) ?? this.button(m));
+    this.buttons = new Map(this.machines.map((m, i) => [id(m), buttons[i]]));
+    // putting them there anew would take the focus from the one that has it
+    if (buttons.length !== $('machines').children.length || buttons.some((b, i) => b !== $('machines').children[i]))
+      $('machines').replaceChildren(...buttons);
+    setText($('search'), searching ? t.searching : found.length ? '' : t.noneFound);
+    const first = this.chosen ? undefined : pick(this.machines, last.machine, searching);
+    if (!first) return this.draw();
+    // whoever has begun to type is left alone
+    const typed = field('user').value;
+    this.choose(first, !typed);
+    if (!form.contains(document.activeElement)) this.focus();
   }
 
-  private choose(i: number) {
-    this.chosen = i;
-    const m = this.machines[i];
-    $('name').textContent = m.name;
-    $('host').textContent = m.port === 3389 ? m.host : id(m);
-    field('user').value = last.users?.[id(m)] ?? '';
-    this.forgetPassword();
-    this.drawMachines();
+  private button(m: Machine) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.append(...['i', 'b', 'small'].map((tag) => document.createElement(tag)));
+    b.onclick = () => {
+      this.choose(
+        this.machines.find((other) => id(other) === id(m))!,
+        true,
+      );
+      this.show('ask');
+    };
+    return b;
   }
 
-  private drawMachines() {
-    [...$('machines').children].forEach((b, i) => {
-      const ms = this.delays[i];
-      b.setAttribute('aria-pressed', String(i === this.chosen));
-      b.className = ms === undefined ? 'unknown' : ms === null ? '' : 'on';
-      setText(b.lastElementChild!, ms === undefined ? t.checking : ms === null ? t.offline : t.online(ms));
+  private choose(m: Found, fill: boolean) {
+    this.chosen = m;
+    if (fill) {
+      field('user').value =
+        ids(m)
+          .map((i) => last.users?.[i])
+          .find(Boolean) ?? '';
+      this.forgetPassword();
+    }
+    this.draw();
+  }
+
+  private draw() {
+    const names = labels(this.machines);
+    this.machines.forEach((m, i) => {
+      const b = this.buttons.get(id(m))!;
+      b.setAttribute('aria-pressed', String(m === this.chosen));
+      b.className = m.ms === undefined ? 'unknown' : m.ms === null ? '' : 'on';
+      setText(b.children[1], names[i]);
+      setText(b.children[2], m.ms === undefined ? t.checking : m.ms === null ? t.offline : t.online(m.ms));
     });
-    const off = this.delays[this.chosen] === null;
+    go.disabled = !this.chosen;
+    if (!this.chosen) return;
+    setText($('name'), this.chosen.name);
+    setText($('host'), this.chosen.port === 3389 ? this.chosen.host : id(this.chosen));
+    const off = this.chosen.ms === null;
     setText(go, off ? t.connectAnyway : t.connect);
     const hint = t.offlineHint,
       status = $('status');
@@ -159,26 +167,35 @@ export class Login {
     if (!off && status.textContent === hint) status.textContent = '';
   }
 
-  /** Asks the gateway which machines answer, while someone is looking. */
+  /** Asks the gateway what it has found, while someone is looking. That is also what makes it search. */
   private async watch() {
+    let here = 0,
+      measured = -Infinity;
     for (;;) {
+      let soon = false;
       if (
         this.phase === 'ask' &&
         document.visibilityState === 'visible' &&
         !document.body.classList.contains('session')
       ) {
         try {
-          const status: (number | null)[] = await (await fetch('/api/status')).json();
-          const start = performance.now(); // the way from here to the gateway counts too
-          await fetch('/api/ping');
-          const here = performance.now() - start;
-          this.delays = status.map((ms) => (ms === null ? null : Math.max(1, Math.round(ms + here))));
-          if (this.phase === 'ask') this.drawMachines();
-        } catch {
-          /* the gateway is away; keep what is known */
+          const answer = await fetch('/api/machines');
+          if (!answer.ok) throw new Error(await answer.text());
+          const { machines, searching }: { machines: Found[]; searching: boolean } = await answer.json();
+          if (performance.now() - measured > 9000) {
+            measured = performance.now(); // the way from here to the gateway counts too
+            await fetch('/api/ping');
+            here = performance.now() - measured;
+          }
+          for (const m of machines) if (typeof m.ms === 'number') m.ms = Math.max(1, Math.round(m.ms + here));
+          soon = searching || machines.some((m) => m.ms === undefined);
+          if (this.phase === 'ask') this.list(machines, searching);
+        } catch (e) {
+          // the gateway is away; keep what is known
+          if (!this.machines.length) setText($('search'), t.noMachines((e as Error).message));
         }
       }
-      await new Promise((r) => setTimeout(r, 10000));
+      await new Promise((r) => setTimeout(r, soon ? 700 : 10000));
     }
   }
 
@@ -186,9 +203,9 @@ export class Login {
     if (!crossOriginIsolated || !('VideoDecoder' in window)) {
       return this.show('ask', t.unsupported);
     }
-    const machine = this.machines[this.chosen],
+    const { name, host, port, also } = this.chosen!,
       account = field('user').value.trim();
-    last.machine = id(machine);
+    last.machine = id(this.chosen!);
     last.users = { ...last.users, [last.machine]: account };
     last.fullscreen = field('fullscreen').checked;
     last.microphone = field('microphone').checked;
@@ -196,7 +213,7 @@ export class Login {
     localStorage.setItem('last', JSON.stringify(last));
     const [domain, user] = account.includes('\\') ? account.split('\\', 2) : ['', account];
     this.onsubmit({
-      machine,
+      machine: { name, host, port, also },
       user,
       domain,
       password: field('password').value,

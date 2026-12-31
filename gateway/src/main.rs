@@ -1,15 +1,19 @@
-//! Serves the rdp-web page and bridges its WebSockets to the RDP machines listed in the
-//! configuration. RDP's own encryption runs from the browser to the machine; this only moves bytes.
+//! Serves the rdp-web page, finds the RDP machines around, and bridges the page's WebSockets to them.
+//! RDP's own encryption runs from the browser to the machine; this only moves bytes.
 
 mod bridge;
 mod config;
 mod congestion;
+mod find;
+mod identify;
+mod network;
 mod sessions;
+mod tailnet;
 mod udp;
 mod web;
 
 use axum::serve::ListenerExt;
-use std::{path::PathBuf, process::exit};
+use std::{io::ErrorKind, path::PathBuf, process::exit};
 
 #[tokio::main]
 async fn main() {
@@ -26,16 +30,25 @@ async fn main() {
 }
 
 async fn run(path: PathBuf) -> Result<(), String> {
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = match std::fs::read_to_string(&path) {
+        Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+        text => text.map_err(|e| format!("{}: {e}", path.display()))?,
+    };
     let config = config::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     let listener = tokio::net::TcpListener::bind(config.listen)
         .await
         .map_err(|e| format!("{}: {e}", config.listen))?;
-    println!(
-        "listening on http://{}, {} machine(s)",
-        config.listen,
-        config.machines.len()
-    );
+    println!("listening on http://{}", config.listen);
+    let networks = config.networks.clone().unwrap_or_else(network::local);
+    let places: Vec<_> = networks
+        .iter()
+        .map(|n| n.to_string())
+        .chain(["Tailscale".into()])
+        .collect();
+    println!("looks for computers at port {} in: {}", config.port, places.join(", "));
+    if !config.listed.is_empty() {
+        println!("{}: [[machine]] is no longer used and can be deleted", path.display());
+    }
     let listener = listener.tap_io(|tcp| {
         let _ = tcp.set_nodelay(true);
     });

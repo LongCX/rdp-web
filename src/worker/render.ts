@@ -109,8 +109,12 @@ class Video {
   private codec = '';
   private time = 0;
 
-  /** software: the pictures' planes are read back, which is slow from a hardware decoder. */
+  /**
+   * lost: a picture could not be decoded, and none can be before the next key frame.
+   * software: the pictures' planes are read back, which is slow from a hardware decoder.
+   */
   constructor(
+    private lost: () => void,
     private log: (m: string) => void,
     private software = false,
   ) {}
@@ -123,7 +127,10 @@ class Video {
       if (sps >= 0) data = fixSps(data, sps);
       if (codec && (codec !== this.codec || this.decoder?.state !== 'configured')) this.open(codec);
     }
-    if (this.decoder?.state !== 'configured') return done(null);
+    if (this.decoder?.state !== 'configured') {
+      this.lost();
+      return done(null);
+    }
     this.waiting.push(done);
     this.decoder.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: this.time++, data }));
   }
@@ -139,7 +146,9 @@ class Video {
       },
       error: (e) => {
         this.log(`H.264: ${e.message}`);
-        if (this.decoder === decoder) this.fail();
+        if (this.decoder !== decoder) return;
+        if (this.waiting.length) this.lost();
+        this.fail();
       },
     });
     decoder.configure({
@@ -219,6 +228,7 @@ export class Renderer {
     private onAck: (id: number) => void,
     private onPainted: (info: FrameInfo) => void,
     private onRegions: (regions: Region[]) => void,
+    private onLost: () => void,
     private log: (m: string) => void,
   ) {
     this.outputs = canvases.map((c, i) => ({ ctx: context(c), region: regions[i] }));
@@ -374,7 +384,7 @@ export class Renderer {
     if (!this.current) this.frames.push(frame);
     // decoding starts before earlier frames are painted, so the stream is kept outside the surface
     let stream = this.streams.get(id);
-    if (!stream) this.streams.set(id, (stream = new Video(this.log, software)));
+    if (!stream) this.streams.set(id, (stream = new Video(this.onLost, this.log, software)));
     return [frame, stream];
   }
 
@@ -445,14 +455,11 @@ export class Renderer {
       });
   }
 
-  /** The browser converts the whole picture's colours on every drawImage, so it is drawn once. */
+  /**
+   * The browser converts the whole picture's colours on every drawImage, so it is drawn once. Safari squeezes all of a
+   * video picture into the place meant for a part, so it is drawn whole and only let through where it changed.
+   */
   private drawPicture(id: number, picture: VideoFrame | OffscreenCanvas, rects: Rect[]) {
-    if (!rects.length) return;
-    if (rects.length === 1) {
-      const [x, y, w, h] = rects[0];
-      this.draw(id, x, y, w, h, (ctx) => ctx.drawImage(picture, x, y, w, h, x, y, w, h));
-      return;
-    }
     let [left, top, right, bottom] = [Infinity, Infinity, 0, 0];
     for (const [x, y, w, h] of rects) {
       left = Math.min(left, x);
@@ -460,14 +467,12 @@ export class Renderer {
       right = Math.max(right, x + w);
       bottom = Math.max(bottom, y + h);
     }
-    const w = right - left,
-      h = bottom - top;
-    this.draw(id, left, top, w, h, (ctx) => {
+    this.draw(id, left, top, right - left, bottom - top, (ctx) => {
       ctx.save();
       ctx.beginPath();
       for (const rect of rects) ctx.rect(...rect);
       ctx.clip();
-      ctx.drawImage(picture, left, top, w, h, left, top, w, h);
+      ctx.drawImage(picture, 0, 0);
       ctx.restore();
     });
   }

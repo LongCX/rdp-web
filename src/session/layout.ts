@@ -7,8 +7,9 @@ export interface Region {
   height: number;
 }
 export interface Monitor extends Region {
-  scale: number;
-} // percent
+  scale: number; // percent
+  millimetres: [number, number]; // some servers tell a phone from a computer by them
+}
 
 /** A local screen: its place among the others, and the size of the window shown on it. */
 export interface Place {
@@ -18,6 +19,7 @@ export interface Place {
   height: number;
   pixels: [number, number];
   scale: number;
+  millimetres: [number, number];
 }
 
 const overlap = (a: number, aSize: number, b: number, bSize: number) => Math.min(a + aSize, b + bSize) - Math.max(a, b);
@@ -57,7 +59,10 @@ export function arrange(screens: Place[]): Monitor[] {
   const all = screens.map((_, i) => placed.get(i)!);
   const left = Math.min(...all.map((r) => r.x)),
     top = Math.min(...all.map((r) => r.y));
-  return all.map((r, i) => ({ ...r, x: r.x - left, y: r.y - top, scale: screens[i].scale }));
+  return all.map((r, i) => {
+    const { scale, millimetres } = screens[i];
+    return { ...r, x: r.x - left, y: r.y - top, scale, millimetres };
+  });
 }
 
 /** Null unless the screens share a piece of an edge. */
