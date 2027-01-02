@@ -35,6 +35,8 @@ export function explain(code: number, reason: string): string {
       return t.notAllowed;
     case 0x2001b:
       return t.passwordNeeded;
+    case 0x2000d: // as macrdp does for a while, after some wrong passwords
+      return t.turnedAway;
     case 0x10003:
       return t.idleEnd;
     case 0x10005:

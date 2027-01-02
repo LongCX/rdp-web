@@ -192,10 +192,26 @@ nav h2 {
 #machines .unknown i {
   opacity: 0.4;
 }
-#search {
+#search,
+#places {
   padding: 0 16px;
   font-size: 14px;
   color: var(--soft);
+}
+#places summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
+#places p,
+#places ul {
+  margin: 0 0 8px;
+}
+#places ul {
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+#places ul:empty {
+  display: none;
 }
 #search:empty {
   display: none;

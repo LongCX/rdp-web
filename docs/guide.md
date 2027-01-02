@@ -35,7 +35,7 @@ To update, install the new `rdp-web-gateway` in the same way and run `sudo syste
 
 ### How it finds your computers
 
-While somebody has the page open, the gateway looks for Remote Desktop at port 3389 of
+While somebody has the page open, the gateway looks for Remote Desktop, at ports 3389 and 3390, of
 
 - every address in the networks that it is connected to, such as 192.168.1.1 to 192.168.1.254, and
 - every computer of your tailnet that is online.
@@ -43,6 +43,18 @@ While somebody has the page open, the gateway looks for Remote Desktop at port 3
 A computer that you switch on shows up within a minute. One that is switched off stays in the list for a day, as "No
 answer". The name comes from Tailscale, from your router, from the computer itself or from its certificate; if none of them
 knows one, you see the address.
+
+If one is missing, open **Is a computer missing?** below the list. It tells which networks the gateway has searched, and
+which computers it sees on Tailscale.
+
+A computer in another network, such as the Wi-Fi of a second router, is only found over Tailscale or if you name that
+network [below](#configuration). If your tailnet has access rules of its own, they have to let the gateway reach ports
+3389 and 3390, because otherwise it does not even see the computer. This goes into `grants` on the page
+[Access controls](https://console.tailscale.com/admin/acls), with the Tailscale addresses of both:
+
+```json
+{ "src": ["<gateway>"], "dst": ["<computer>"], "ip": ["tcp:3389-3390"] }
+```
 
 ### Configuration
 
@@ -52,7 +64,7 @@ Nothing has to be configured. To change something, write it into `/etc/rdp-web.t
 | Key | Meaning |
 |---|---|
 | `networks` | Where to look instead of the gateway's own networks, for example `["192.168.1.0/24", "10.0.5.0/24"]`. `[]` leaves only Tailscale. |
-| `port` | Where Remote Desktop listens on your computers, if it is not 3389. |
+| `ports` | Where Remote Desktop listens on your computers. Default: `[3389, 3390]`, the usual port and that of macrdp on a Mac. |
 | `listen` | Where the page is served. Default: `"127.0.0.1:8080"`, so that `tailscale serve` can add HTTPS. |
 | `udp` | Address of the UDP path. Default: this machine's Tailscale address, port 8443. |
 | `hostnames` | Other names that you open the page under, if you put a web server of your own in front of it. |
@@ -92,7 +104,33 @@ max_frames_in_flight = 8
 With these settings, the time from a key press to the next picture fell from 81 to 16 ms and scrolling rose from
 26 to 52 fps ([how this was measured](benchmarks.md#lamco-rdp-server)).
 
-**macOS** has no RDP server, so it cannot be controlled yet.
+**macOS** has no Remote Desktop of its own. [macrdp](https://github.com/clintcan/macrdp) adds it to Macs with Apple
+silicon and macOS 14 or later. It is open source, but young and the work of one person, so use it only in your own
+network and on your tailnet.
+
+```sh
+brew tap clintcan/tap
+brew trust clintcan/tap
+brew install --cask macrdp
+```
+
+Open **macrdpController**, click **Start Server** and follow its guide, which asks for two permissions: Screen Recording
+and Accessibility. Then change this in its settings, and click **Apply**:
+
+| Section | Setting | What for |
+|---|---|---|
+| Connection | **Allow connections from the network** | Without it, only the Mac itself can connect. |
+| Display | **Headless virtual display** | The desktop gets the size of your window or phone. |
+| Display | **Make the remote display the main one while connected** | Your windows, the Dock and the menu bar come along, and go back afterwards. |
+| Media | **Adaptive bitrate** | Less data when the network is poor, instead of a picture that lags behind. |
+| Advanced | **Remap Ctrl → Cmd** | Ctrl+C, Ctrl+V and the like work as elsewhere. |
+
+The Mac is then in the list. Sign in with the short name of your Mac account, which is that of your home folder, and its
+password. The Windows key is Cmd, and Alt is Option.
+
+- After the Mac was restarted, somebody has to sign in at the Mac itself before you can connect.
+- A Mac that sleeps does not answer.
+- After five wrong passwords macrdp refuses you for 30 seconds, and for longer with each further one.
 
 ## Use it
 
@@ -167,13 +205,14 @@ password in memory only. A network that goes silent is noticed after about 15 se
 - RDP is encrypted from the browser to the computer, so the gateway cannot read what it passes on.
 - The page itself comes from the gateway, though. **Whoever controls the gateway could change the page and steal
   passwords.** Run it on a machine you trust.
-- Every device on your tailnet can open the page unless your ACLs say otherwise. Signing in still needs an account.
+- Every device on your tailnet can open the page unless your ACLs say otherwise. It shows the computers that were found
+  and the names of those that the gateway sees on Tailscale. Signing in still needs an account.
 
 ## When something does not work
 
 | You see | Try |
 |---|---|
-| A computer is not in the list | Is it on and awake, does it allow Remote Desktop, and is it [where the gateway looks](#how-it-finds-your-computers)? |
+| A computer is not in the list | Open **Is a computer missing?** below the list, and see [how computers are found](#how-it-finds-your-computers). Is it on and awake, and does it allow Remote Desktop? |
 | Only the address of a computer is shown | Give it a name in your router, or put it on your tailnet |
 | "No answer" next to a computer | Is it on, awake and connected to the network? |
 | Alt+Tab acts on this computer | Go full screen, and allow the page to keep shortcuts (icon next to the address) |

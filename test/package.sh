@@ -10,7 +10,7 @@ printf 'listen="127.0.0.1:18080"\nudp="127.0.0.1:18443"\nnetworks=[]\n' > test.t
 $RUN ./rdp-web-gateway test.toml & PID=$!
 curl -fsS --retry 20 --retry-connrefused --retry-delay 1 -o page.html http://localhost:18080/
 grep -q '<title>rdp-web</title>' page.html
-curl -fsS http://localhost:18080/api/machines | grep -qxF '{"machines":[],"searching":true}'
+curl -fsS http://localhost:18080/api/machines | grep -qxF '{"machines":[],"searching":true,"places":null}'
 curl -fsS -o core.wasm http://localhost:18080/core/rdpcore.wasm
 [ "$(head -c 4 core.wasm | od -An -tx1 | tr -d ' ')" = 0061736d ]
 echo "ok   $(basename "$PACKAGE") $VERSION"

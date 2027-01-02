@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { id, ids, labels, pick, withChosen, type Found } from '../src/page/machines.ts';
+import { id, ids, labels, pick, seen, withChosen, type Found } from '../src/page/machines.ts';
 
 const at = (host: string, ms?: number | null, name = host): Found => ({ name, host, port: 3389, ms });
 const [pc, box, nas] = [at('192.168.1.5', 2, 'PC'), at('192.168.1.6', null, 'Box'), at('100.64.0.3', 40, 'NAS')];
@@ -28,7 +28,7 @@ test('the chosen computer stays in the list', () => {
 
 test('a computer that is reached in another way by now is still the same', () => {
   const far = at('100.64.0.5', 3, 'PC'),
-    near = { ...pc, also: ['100.64.0.5'] };
+    near = { ...pc, also: ['100.64.0.5:3389'] };
   assert.deepEqual(ids(near), ['192.168.1.5:3389', '100.64.0.5:3389']);
   assert.equal(pick([box, near], id(far), true), near);
   assert.deepEqual(withChosen([box, near], far, false), [box, near]);
@@ -41,4 +41,30 @@ test('computers of the same name are told apart', () => {
     'ubuntu (10.0.0.2)',
     'PC',
   ]);
+  // a second server on the same one
+  const other = (m: Found) => ({ ...m, port: 3390 });
+  assert.deepEqual(labels([pc, other(pc)]), ['PC (192.168.1.5)', 'PC (192.168.1.5:3390)']);
+  const nameless = at('10.0.0.1', 1);
+  assert.deepEqual(labels([nameless, other(nameless)]), ['10.0.0.1', '10.0.0.1:3390']);
+  assert.deepEqual(labels([other(nameless)]), ['10.0.0.1']);
+});
+
+test('of each computer on the tailnet it is told why it is missing', () => {
+  const far = (name: string, host: string, online = true) => ({ name, host, online });
+  const tailnet = [
+    far('asleep', '100.64.0.4', false),
+    far('macbook', '100.64.0.2'),
+    far('nas', '100.64.0.3'),
+    far('pc', '100.64.0.5'),
+  ];
+  // the PC is listed at its address at home, and the NAS has answered before
+  const machines = [{ ...pc, also: ['100.64.0.5:3389'] }, at('100.64.0.3', null, 'nas')];
+  assert.deepEqual(seen(tailnet, machines), [
+    { name: 'asleep', state: 'off' },
+    { name: 'macbook', state: 'silent' },
+    { name: 'nas', state: 'listed' },
+    { name: 'pc', state: 'listed' },
+  ]);
+  // 100.64.0.5 is not 100.64.0.50
+  assert.equal(seen([far('x', '100.64.0.5')], [at('100.64.0.50', 1)])[0].state, 'silent');
 });

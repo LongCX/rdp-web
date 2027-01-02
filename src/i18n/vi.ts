@@ -20,6 +20,17 @@ export const vi: Texts = {
   searching: 'Đang tìm máy trong mạng của gateway và trên Tailscale…',
   noneFound:
     'Chưa thấy máy nào mở Remote Desktop. Kiểm tra máy đã bật, không ngủ, và ở cùng mạng với gateway hoặc trên Tailscale.',
+  missing: 'Thiếu máy nào?',
+  lookedIn: (networks, ports) => `Gateway đã tìm ở cổng ${ports} trong mạng ${networks}.`,
+  lookedNowhere: 'Gateway không tìm trong mạng nội bộ nào.',
+  onTailnet: 'Trong Tailscale, gateway thấy:',
+  aloneOnTailnet: 'Trong Tailscale, gateway không thấy máy nào khác.',
+  noTailnet: 'Tailscale không chạy trên máy gateway.',
+  listed: 'có trong danh sách',
+  silent: 'đang bật, nhưng Remote Desktop không trả lời',
+  off: 'không kết nối',
+  elsewhere:
+    'Máy ở mạng khác chỉ tìm được qua Tailscale. Máy không có tên ở đây thì chưa vào cùng tailnet, hoặc luật truy cập của tailnet không cho gateway tới nó.',
   offlineHint: 'Máy này không trả lời. Kiểm tra máy đã bật, không ngủ và đang có mạng.',
   noMachines: (why) => `Không lấy được danh sách máy: ${why}`,
   unsupported:
@@ -37,6 +48,8 @@ export const vi: Texts = {
   clickAgainForFullscreen: 'Bấm Kết nối lần nữa để vào toàn màn hình.',
 
   unreachable: (why) => `Không nối được tới máy này (${why}). Kiểm tra máy đã bật và đã cho phép Remote Desktop.`,
+  turnedAway:
+    'Máy này đóng kết nối ngay lập tức. Nếu trước đó nhập sai mật khẩu nhiều lần, hãy đợi vài phút rồi thử lại.',
   wrongPassword: 'Sai tài khoản hoặc mật khẩu. Nhập lại mật khẩu rồi kết nối.',
   passwordExpired: 'Mật khẩu đã hết hạn. Hãy đổi mật khẩu ngay tại máy đó rồi thử lại.',
   accountLocked: 'Tài khoản này đang bị khóa hoặc đã hết hạn.',

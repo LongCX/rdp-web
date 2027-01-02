@@ -20,6 +20,17 @@ export const en = {
   searching: 'Looking for computers in the network of the gateway and on Tailscale…',
   noneFound:
     'No computer with Remote Desktop was found. Check that it is on, awake, and in the network of the gateway or on Tailscale.',
+  missing: 'Is a computer missing?',
+  lookedIn: (networks: string, ports: string) => `The gateway has looked at port ${ports} in ${networks}.`,
+  lookedNowhere: 'The gateway looks in no local network.',
+  onTailnet: 'On Tailscale it sees:',
+  aloneOnTailnet: 'On Tailscale it sees no other computer.',
+  noTailnet: 'Tailscale is not running on the gateway.',
+  listed: 'in the list',
+  silent: 'on, but Remote Desktop does not answer',
+  off: 'not connected',
+  elsewhere:
+    'Computers in other networks are only found over Tailscale. One that is not named here is not on your tailnet, or the access rules of the tailnet do not let the gateway reach it.',
   offlineHint: 'This computer does not answer. Check that it is on, awake and connected to the network.',
   noMachines: (why: string) => `Could not get the list of computers: ${why}`,
   unsupported:
@@ -39,6 +50,8 @@ export const en = {
   // ---- why a connection ended
   unreachable: (why: string) =>
     `Could not reach this computer (${why}). Check that it is on and allows Remote Desktop.`,
+  turnedAway:
+    'This computer closed the connection at once. If there were several wrong passwords before, wait a few minutes and try again.',
   wrongPassword: 'Wrong user name or password. Enter the password again.',
   passwordExpired: 'The password has expired. Change it at that computer, then try again.',
   accountLocked: 'This account is locked or has expired.',

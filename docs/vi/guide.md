@@ -35,13 +35,25 @@ gõ `rdp-web-gateway --version`, muốn xem nhật ký thì `journalctl -u rdp-w
 
 ### Gateway tìm máy của bạn thế nào
 
-Khi có người mở trang, gateway dò Remote Desktop ở cổng 3389 của:
+Khi có người mở trang, gateway dò Remote Desktop ở cổng 3389 và 3390 của:
 
 - mọi địa chỉ trong các mạng mà nó đang nối vào, ví dụ từ 192.168.1.1 tới 192.168.1.254;
 - mọi máy đang trực tuyến trong tailnet của bạn.
 
 Máy mới bật sẽ hiện ra trong vòng một phút. Máy đã tắt còn nằm trong danh sách một ngày, ghi là "Không trả lời". Tên máy lấy từ
 Tailscale, từ router, từ chính máy đó hoặc từ chứng chỉ của nó. Không nơi nào biết tên thì trang hiện địa chỉ.
+
+Thiếu máy nào thì bạn mở mục **Thiếu máy nào?** ngay dưới danh sách. Ở đó ghi gateway đã tìm trong những mạng nào và thấy những máy nào
+trong Tailscale.
+
+Máy ở mạng khác, ví dụ Wi-Fi của một router thứ hai, chỉ được tìm thấy qua Tailscale, hoặc khi bạn khai thêm mạng đó ở
+[phần dưới](#cấu-hình). Nếu tailnet của bạn có đặt luật truy cập riêng thì luật phải cho gateway tới cổng 3389 và 3390 của máy đó,
+không thì gateway còn không nhìn thấy máy. Bạn thêm dòng này vào mục `grants` ở trang
+[Access controls](https://console.tailscale.com/admin/acls), điền địa chỉ Tailscale của hai máy:
+
+```json
+{ "src": ["<gateway>"], "dst": ["<máy cần vào>"], "ip": ["tcp:3389-3390"] }
+```
 
 ### Cấu hình
 
@@ -50,7 +62,7 @@ Bạn không phải cấu hình gì cả. Muốn đổi gì thì ghi vào `/etc/
 | Khóa | Ý nghĩa |
 |---|---|
 | `networks` | Các mạng cần dò, thay cho những mạng gateway đang nối vào, ví dụ `["192.168.1.0/24", "10.0.5.0/24"]`. Để `[]` thì chỉ tìm trong Tailscale. |
-| `port` | Cổng Remote Desktop trên các máy của bạn, nếu khác 3389. |
+| `ports` | Cổng Remote Desktop trên các máy của bạn. Mặc định là `[3389, 3390]`: cổng thường dùng và cổng của macrdp trên máy Mac. |
 | `listen` | Nơi phát trang. Mặc định là `"127.0.0.1:8080"`, để `tailscale serve` thêm HTTPS. |
 | `udp` | Địa chỉ của đường UDP. Mặc định: địa chỉ Tailscale của máy này, cổng 8443. |
 | `hostnames` | Những tên khác mà bạn dùng để mở trang, nếu bạn đặt máy chủ web riêng ở phía trước. |
@@ -90,7 +102,32 @@ max_frames_in_flight = 8
 Với cấu hình này, thời gian từ lúc gõ phím tới hình mới giảm từ 81 xuống 16 ms, và cuộn tăng từ 26 lên 52 fps
 ([cách đo](benchmarks.md#lamco-rdp-server)).
 
-**macOS** không có sẵn máy chủ RDP nên hiện chưa điều khiển được.
+**macOS** không có sẵn Remote Desktop. [macrdp](https://github.com/clintcan/macrdp) bổ sung phần này cho máy Mac chip Apple chạy macOS 14
+trở lên. Nó là mã nguồn mở, nhưng còn mới và do một người làm, nên bạn chỉ dùng trong mạng của mình và trong tailnet thôi nhé.
+
+```sh
+brew tap clintcan/tap
+brew trust clintcan/tap
+brew install --cask macrdp
+```
+
+Mở **macrdpController**, bấm **Start Server** rồi làm theo hướng dẫn của nó. Nó sẽ xin hai quyền: Screen Recording (ghi màn hình) và
+Accessibility (trợ năng). Sau đó đổi mấy mục này trong phần cài đặt của nó rồi bấm **Apply**:
+
+| Mục | Cài đặt | Để làm gì |
+|---|---|---|
+| Connection | **Allow connections from the network** | Không bật thì chỉ chính máy Mac đó nối vào được. |
+| Display | **Headless virtual display** | Desktop vừa đúng cửa sổ hoặc điện thoại của bạn. |
+| Display | **Make the remote display the main one while connected** | Cửa sổ, Dock và thanh menu theo sang desktop đó, xong phiên thì về chỗ cũ. |
+| Media | **Adaptive bitrate** | Mạng kém thì gửi ít dữ liệu đi, thay vì để hình bị trễ. |
+| Advanced | **Remap Ctrl → Cmd** | Ctrl+C, Ctrl+V và các phím tương tự dùng như trên máy khác. |
+
+Vậy là máy Mac hiện trong danh sách. Bạn đăng nhập bằng tên ngắn của tài khoản Mac (trùng tên thư mục nhà) và mật khẩu của nó. Phím
+Windows là Cmd, phím Alt là Option.
+
+- Sau khi máy Mac khởi động lại, phải có người đăng nhập tại chính máy đó thì bạn mới nối vào được.
+- Máy Mac đang ngủ thì không trả lời.
+- Sai mật khẩu năm lần, macrdp sẽ từ chối bạn trong 30 giây, và lâu hơn sau mỗi lần sai tiếp theo.
 
 ## Sử dụng
 
@@ -169,14 +206,14 @@ nối từ trang của chính nó.
 RDP được mã hóa từ trình duyệt tới máy kia, nên gateway không đọc được thứ nó chuyển. Tuy vậy trang web là do gateway gửi ra, nên **ai
 chiếm được gateway có thể sửa trang để lấy mật khẩu**. Hãy đặt nó trên máy bạn tin tưởng.
 
-Cũng lưu ý: thiết bị nào trong tailnet của bạn cũng mở được trang, trừ khi bạn giới hạn bằng ACL (luật phân quyền của Tailscale). Đăng
-nhập thì vẫn cần tài khoản.
+Cũng lưu ý: thiết bị nào trong tailnet của bạn cũng mở được trang, trừ khi bạn giới hạn bằng ACL (luật phân quyền của Tailscale). Trang
+hiện những máy tìm được và tên những máy mà gateway thấy trong Tailscale. Đăng nhập thì vẫn cần tài khoản.
 
 ## Khi có trục trặc
 
 | Bạn thấy | Hãy thử |
 |---|---|
-| Danh sách thiếu một máy | Máy có bật, không ngủ, cho phép Remote Desktop, và nằm trong [nơi gateway tìm](#gateway-tìm-máy-của-bạn-thế-nào) không? |
+| Danh sách thiếu một máy | Mở mục **Thiếu máy nào?** dưới danh sách, rồi xem [gateway tìm máy thế nào](#gateway-tìm-máy-của-bạn-thế-nào). Máy có bật, không ngủ và cho phép Remote Desktop không? |
 | Chỉ thấy địa chỉ, không thấy tên máy | Đặt tên cho máy trong router, hoặc cho máy vào tailnet |
 | "Không trả lời" cạnh tên máy | Máy có bật, không ngủ và đang có mạng không? |
 | Alt+Tab tác động máy đang ngồi | Vào toàn màn hình, và cho trang giữ phím tắt (biểu tượng cạnh thanh địa chỉ) |

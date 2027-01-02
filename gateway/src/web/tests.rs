@@ -15,7 +15,7 @@ use tokio_tungstenite::{
 /// Starts a gateway that looks for machines at the address and the port of `target` only.
 async fn gateway(target: SocketAddr) -> SocketAddr {
     let config = crate::config::parse(&format!(
-        "hostnames = ['rdp.example.com']\nudp = '127.0.0.1:0'\nnetworks = ['127.0.0.1/32']\nport = {}",
+        "hostnames = ['rdp.example.com']\nudp = '127.0.0.1:0'\nnetworks = ['127.0.0.1/32']\nports = [{}]",
         target.port()
     ))
     .unwrap();
@@ -327,4 +327,9 @@ async fn the_page_gets_the_machines_that_were_found() {
         (&"DESKTOP-7".into(), &"127.0.0.1".into())
     );
     assert_eq!(machine["port"], target.port());
+    // why one might be missing; where this runs there may be Tailscale or not
+    let places = &answer["places"];
+    assert_eq!(places["networks"], serde_json::json!(["127.0.0.1/32"]));
+    assert_eq!(places["ports"], serde_json::json!([target.port()]));
+    assert!(places["tailnet"].is_null() || places["tailnet"].is_array());
 }

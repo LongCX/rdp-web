@@ -9,7 +9,7 @@ use rustls::{
 use std::{
     io::{self, Read, Write},
     net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream},
-    sync::{Arc, LazyLock},
+    sync::{Arc, OnceLock},
     time::{Duration, Instant},
 };
 use tokio::{net::UdpSocket, time::timeout};
@@ -66,20 +66,27 @@ fn hello(mut tcp: TcpStream, patience: Duration) -> io::Result<Answer> {
     Ok(Answer::Desktop(takes_tls.then(|| certificate(&mut tcp)).flatten()))
 }
 
+/// Leaves in the middle of the handshake, as soon as the certificate is there. Some servers take a client that leaves
+/// after it for somebody with a wrong password, and lock the door after a few of these.
 fn certificate(tcp: &mut TcpStream) -> Option<Vec<u8>> {
-    static CONFIG: LazyLock<Arc<ClientConfig>> = LazyLock::new(|| {
-        let config = ClientConfig::builder_with_provider(Arc::new(ciphers()))
-            .with_safe_default_protocol_versions()
-            .expect("ring has ciphers for both")
-            .dangerous()
-            .with_custom_certificate_verifier(Arc::new(OnlyLooks))
-            .with_no_client_auth();
-        Arc::new(config)
-    });
+    let note = Arc::new(Note::default());
+    let config = ClientConfig::builder_with_provider(Arc::new(ciphers()))
+        .with_safe_default_protocol_versions()
+        .expect("ring has ciphers for both")
+        .dangerous()
+        .with_custom_certificate_verifier(note.clone())
+        .with_no_client_auth();
     let server = ServerName::from(tcp.peer_addr().ok()?.ip());
-    let mut tls = ClientConnection::new(CONFIG.clone(), server).ok()?;
-    let _ = tls.complete_io(tcp); // it may fail later than at the certificate
-    tls.peer_certificates()?.first().map(|c| c.to_vec())
+    let mut tls = ClientConnection::new(Arc::new(config), server).ok()?;
+    loop {
+        while tls.wants_write() {
+            tls.write_tls(tcp).ok()?;
+        }
+        // an error is what the refusal leads to
+        if tls.read_tls(tcp).ok()? == 0 || tls.process_new_packets().is_err() {
+            return note.0.get().cloned();
+        }
+    }
 }
 
 #[expect(
@@ -90,21 +97,28 @@ fn ciphers() -> CryptoProvider {
     rustls::crypto::ring::default_provider()
 }
 
-/// Accepts every certificate, because it is only read. The browser sees the certificate for itself before it sends a
-/// password, and asks its user about a new one.
-#[derive(Debug)]
-struct OnlyLooks;
+/// Takes the certificate down and refuses it, whatever it is, because nothing else is wanted. The browser sees the
+/// certificate for itself before it sends a password, and asks its user about a new one.
+#[derive(Debug, Default)]
+struct Note(OnceLock<Vec<u8>>);
 
-impl ServerCertVerifier for OnlyLooks {
+impl Note {
+    fn refuse<T>() -> Result<T, rustls::Error> {
+        Err(rustls::Error::General("seen enough".into()))
+    }
+}
+
+impl ServerCertVerifier for Note {
     fn verify_server_cert(
         &self,
-        _: &CertificateDer,
+        certificate: &CertificateDer,
         _: &[CertificateDer],
         _: &ServerName,
         _: &[u8],
         _: UnixTime,
     ) -> Result<ServerCertVerified, rustls::Error> {
-        Ok(ServerCertVerified::assertion())
+        let _ = self.0.set(certificate.to_vec());
+        Self::refuse()
     }
 
     fn verify_tls12_signature(
@@ -113,7 +127,7 @@ impl ServerCertVerifier for OnlyLooks {
         _: &CertificateDer,
         _: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls::Error> {
-        Ok(HandshakeSignatureValid::assertion())
+        Self::refuse()
     }
 
     fn verify_tls13_signature(
@@ -122,7 +136,7 @@ impl ServerCertVerifier for OnlyLooks {
         _: &CertificateDer,
         _: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls::Error> {
-        Ok(HandshakeSignatureValid::assertion())
+        Self::refuse()
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
@@ -214,7 +228,11 @@ fn name_at(message: &[u8], mut at: usize) -> Option<(String, usize)> {
 pub mod tests {
     use super::*;
     use rustls::{ServerConfig, ServerConnection, pki_types::PrivateKeyDer};
-    use std::{net::TcpListener, thread};
+    use std::{
+        net::TcpListener,
+        sync::mpsc::{Receiver, channel},
+        thread,
+    };
 
     /// How a pretended server behaves once somebody has connected.
     #[derive(Clone, Copy, Debug, PartialEq)]
@@ -229,8 +247,14 @@ pub mod tests {
         WebServer,
     }
 
-    /// A Remote Desktop server as far as it is asked here.
-    pub fn serve(listener: TcpListener, kind: Kind, versions: &'static [&'static rustls::SupportedProtocolVersion]) {
+    /// A Remote Desktop server as far as it is asked here. Tells of each client with TLS whether it has finished the
+    /// handshake.
+    pub fn serve(
+        listener: TcpListener,
+        kind: Kind,
+        versions: &'static [&'static rustls::SupportedProtocolVersion],
+    ) -> Receiver<bool> {
+        let (finished, clients) = channel();
         let config = if let Kind::Desktop(name) = kind {
             let mut params = rcgen::CertificateParams::default();
             params.distinguished_name.push(rcgen::DnType::CommonName, name);
@@ -274,11 +298,13 @@ pub mod tests {
                         let confirm = [3, 0, 0, 19, 14, 0xd0, 0, 0, 0x12, 0x34, 0, 2, 0, 8, 0, 1, 0, 0, 0];
                         tcp.write_all(&confirm).unwrap();
                         let mut tls = ServerConnection::new(config.clone().unwrap()).unwrap();
-                        let _ = tls.complete_io(&mut tcp);
+                        while tls.is_handshaking() && tls.complete_io(&mut tcp).is_ok() {}
+                        let _ = finished.send(!tls.is_handshaking());
                     }
                 }
             }
         });
+        clients
     }
 
     async fn asked(kind: Kind, versions: &'static [&'static rustls::SupportedProtocolVersion]) -> Answer {
@@ -288,10 +314,23 @@ pub mod tests {
         ask(address, Duration::from_millis(700)).await.0
     }
 
+    /// Windows before 11 has no TLS 1.3.
+    static OLD: [&rustls::SupportedProtocolVersion; 1] = [&rustls::version::TLS12];
+
+    #[tokio::test]
+    async fn no_server_thinks_that_somebody_could_not_sign_in() {
+        // macrdp takes whoever leaves after the handshake for that, and locks the door after the fifth time
+        for versions in [&OLD, rustls::ALL_VERSIONS] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            let clients = serve(listener, Kind::Desktop("MacBook"), versions);
+            ask(address, Duration::from_millis(700)).await;
+            assert_eq!(clients.recv_timeout(Duration::from_secs(2)), Ok(false));
+        }
+    }
+
     #[tokio::test]
     async fn a_desktop_says_its_name_in_its_certificate() {
-        // Windows before 11 has no TLS 1.3
-        static OLD: [&rustls::SupportedProtocolVersion; 1] = [&rustls::version::TLS12];
         for versions in [&OLD, rustls::ALL_VERSIONS] {
             let answer = asked(Kind::Desktop("DESKTOP-7"), versions).await;
             let Answer::Desktop(Some(certificate)) = answer else {

@@ -77,8 +77,8 @@ Chrome or Edge.
    ```
 
 Open the address it prints. The page lists the computers with Remote Desktop that it finds in the gateway's own network
-and on your tailnet. The **[user guide](docs/guide.md)** covers preparing Windows and Linux computers, shortcuts, phones
-and security.
+and on your tailnet. The **[user guide](docs/guide.md)** covers preparing computers with Windows, Linux and
+macOS, shortcuts, phones and security.
 
 ## What to expect
 
@@ -87,8 +87,8 @@ This is a young project. Here is what has been tried so far:
 | | |
 |---|---|
 | Works, tested in full sessions | xrdp 0.9 (X11), lamco-rdp-server 1.4.6 (Wayland) from Chromium; the main functions in WebKitGTK |
-| Should work, **not verified yet** | Real Windows hosts, GNOME's and KDE's own RDP servers, real iPhones and Android phones, Firefox, ARM gateways |
-| Not possible yet | Controlling a Mac (no RDP server), printers and USB devices |
+| Should work, **not verified yet** | Real Windows hosts, Macs with [macrdp](docs/guide.md#prepare-your-computers), GNOME's and KDE's own RDP servers, real iPhones and Android phones, Firefox, ARM gateways |
+| Not possible yet | Printers and USB devices |
 
 If you try one of the unverified ones, [please tell how it went](https://github.com/LongCX/rdp-web/issues).
 

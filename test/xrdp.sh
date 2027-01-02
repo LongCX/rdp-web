@@ -20,7 +20,7 @@ w=wave.open('$T/tone.wav','wb');w.setparams((1,2,48000,0,'NONE',''))
 w.writeframes(b''.join(struct.pack('<h',int(9000*math.sin(2*math.pi*500*i/48000))) for i in range(480000)))"
 xrdp-sesman --nodaemon >$T/sesman.log 2>&1 & A=$!
 xrdp --nodaemon -p 13391 >$T/xrdp.log 2>&1 & B=$!
-printf 'udp="127.0.0.1:8443"\nnetworks=["127.0.0.1/32"]\nport=13391\n' > $T/gw.toml
+printf 'udp="127.0.0.1:8443"\nnetworks=["127.0.0.1/32"]\nports=[13391]\n' > $T/gw.toml
 gateway/target/x86_64-unknown-linux-musl/release/rdp-web-gateway $T/gw.toml >$T/gw.log 2>&1 & C=$!
 sleep 1.5; GATEWAY=$C timeout 130 node test/$S.cjs; R=$?
 cat /home/rdptest/err.txt 2>/dev/null

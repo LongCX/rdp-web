@@ -79,7 +79,7 @@ Bạn cần một máy Linux luôn bật, [Tailscale](https://tailscale.com) tr�
    ```
 
 Mở địa chỉ mà lệnh cuối in ra là xong. Trang tự liệt kê những máy đang mở Remote Desktop trong mạng của gateway và trong tailnet. Cách
-chuẩn bị máy Windows và Linux, phím tắt, dùng trên điện thoại và bảo mật có trong **[Hướng dẫn sử dụng](docs/vi/guide.md)**.
+chuẩn bị máy Windows, Linux và macOS, phím tắt, dùng trên điện thoại và bảo mật có trong **[Hướng dẫn sử dụng](docs/vi/guide.md)**.
 
 ## Đã thử tới đâu
 
@@ -88,10 +88,10 @@ Dự án còn trẻ, nên nói thật để bạn biết trước.
 Đã thử trọn phiên và chạy tốt: xrdp 0.9 (X11) và lamco-rdp-server 1.4.6 (Wayland) từ Chromium. Trong WebKitGTK thì các chức năng chính
 chạy tốt.
 
-Nhiều khả năng chạy được nhưng **chưa kiểm chứng**: máy Windows thật, máy chủ RDP có sẵn của GNOME và KDE, iPhone và Android thật,
-Firefox, gateway ARM.
+Nhiều khả năng chạy được nhưng **chưa kiểm chứng**: máy Windows thật, máy Mac cài [macrdp](docs/vi/guide.md#chuẩn-bị-các-máy-cần-điều-khiển),
+máy chủ RDP có sẵn của GNOME và KDE, iPhone và Android thật, Firefox, gateway ARM.
 
-Chưa làm được: điều khiển máy Mac (vì không có máy chủ RDP), máy in và thiết bị USB.
+Chưa làm được: máy in và thiết bị USB.
 
 Nếu bạn thử được món nào chưa kiểm chứng, [kể cho mình nghe kết quả](https://github.com/LongCX/rdp-web/issues) nhé.
 

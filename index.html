@@ -29,6 +29,13 @@
           <h2 id="yours" data-t="yourMachines">Your computers</h2>
           <div id="machines"></div>
           <p id="search" role="status" data-t="searching">Looking for computers…</p>
+          <details id="places" hidden>
+            <summary data-t="missing">Is a computer missing?</summary>
+            <p id="networks"></p>
+            <p id="tailnet"></p>
+            <ul id="peers"></ul>
+            <p data-t="elsewhere">Computers in other networks are only found over Tailscale.</p>
+          </details>
         </nav>
         <section id="stage">
           <div id="screens">

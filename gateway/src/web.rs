@@ -39,7 +39,7 @@ struct Caller {
 pub fn app(config: Config) -> Router {
     let app = Arc::new(App {
         hostnames: config.hostnames,
-        finder: Arc::new(Finder::new(config.networks, config.port)),
+        finder: Arc::new(Finder::new(config.networks, config.ports)),
         udp: Udp::new(config.udp),
         sessions: Sessions::default(),
     });

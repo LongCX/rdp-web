@@ -1,7 +1,7 @@
 // The page outside a session: choose a machine, log in, watch it connect.
 import { t } from '../i18n';
 import { $, setText } from './dom';
-import { id, ids, labels, pick, withChosen, type Found, type Machine } from './machines';
+import { address, id, ids, labels, pick, seen, withChosen, type Found, type Machine, type Places } from './machines';
 import { Screens } from '../session/screens';
 import { phone } from '../phone/view';
 
@@ -120,6 +120,25 @@ export class Login {
     if (!form.contains(document.activeElement)) this.focus();
   }
 
+  /** For whoever misses a computer. Not while it is still being searched. */
+  private tell(places: Places | null, searching: boolean) {
+    $('places').hidden = !places || searching;
+    if (!places || searching) return;
+    const { networks, ports, tailnet } = places;
+    setText($('networks'), networks.length ? t.lookedIn(networks.join(', '), ports.join(', ')) : t.lookedNowhere);
+    setText($('tailnet'), !tailnet ? t.noTailnet : tailnet.length ? t.onTailnet : t.aloneOnTailnet);
+    const lines = seen(tailnet ?? [], this.machines).map(({ name, state }) => `${name}: ${t[state]}`),
+      list = $('peers');
+    if (lines.join('\n') === [...list.children].map((li) => li.textContent).join('\n')) return;
+    list.replaceChildren(
+      ...lines.map((line) => {
+        const li = document.createElement('li');
+        li.textContent = line;
+        return li;
+      }),
+    );
+  }
+
   private button(m: Machine) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -158,7 +177,7 @@ export class Login {
     go.disabled = !this.chosen;
     if (!this.chosen) return;
     setText($('name'), this.chosen.name);
-    setText($('host'), this.chosen.port === 3389 ? this.chosen.host : id(this.chosen));
+    setText($('host'), address(this.chosen));
     const off = this.chosen.ms === null;
     setText(go, off ? t.connectAnyway : t.connect);
     const hint = t.offlineHint,
@@ -181,7 +200,8 @@ export class Login {
         try {
           const answer = await fetch('/api/machines');
           if (!answer.ok) throw new Error(await answer.text());
-          const { machines, searching }: { machines: Found[]; searching: boolean } = await answer.json();
+          const found: { machines: Found[]; searching: boolean; places: Places | null } = await answer.json();
+          const { machines, searching, places } = found;
           if (performance.now() - measured > 9000) {
             measured = performance.now(); // the way from here to the gateway counts too
             await fetch('/api/ping');
@@ -189,7 +209,10 @@ export class Login {
           }
           for (const m of machines) if (typeof m.ms === 'number') m.ms = Math.max(1, Math.round(m.ms + here));
           soon = searching || machines.some((m) => m.ms === undefined);
-          if (this.phase === 'ask') this.list(machines, searching);
+          if (this.phase === 'ask') {
+            this.list(machines, searching);
+            this.tell(places, searching);
+          }
         } catch (e) {
           // the gateway is away; keep what is known
           if (!this.machines.length) setText($('search'), t.noMachines((e as Error).message));

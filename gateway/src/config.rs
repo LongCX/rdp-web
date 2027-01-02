@@ -16,8 +16,8 @@ pub struct Config {
     /// Where to look for computers, instead of the local networks that this machine is part of.
     pub networks: Option<Vec<Network>>,
     /// Where Remote Desktop listens on them.
-    #[serde(default = "default_port")]
-    pub port: u16,
+    #[serde(default = "default_ports")]
+    pub ports: Vec<u16>,
     /// The computers, which had to be listed before they were found by themselves. No longer used.
     #[serde(rename = "machine", default)]
     pub listed: Vec<toml::Value>,
@@ -27,8 +27,9 @@ fn default_listen() -> SocketAddr {
     SocketAddr::from(([127, 0, 0, 1], 8080))
 }
 
-fn default_port() -> u16 {
-    3389
+/// The second one is that of macrdp, which makes a Mac take part.
+fn default_ports() -> Vec<u16> {
+    vec![3389, 3390]
 }
 
 pub fn parse(text: &str) -> Result<Config, String> {
@@ -42,7 +43,7 @@ mod tests {
     #[test]
     fn nothing_has_to_be_configured() {
         let c = parse("").unwrap();
-        assert_eq!((c.listen, c.port), (default_listen(), 3389));
+        assert_eq!((c.listen, c.ports), (default_listen(), vec![3389, 3390]));
         assert!(c.networks.is_none() && c.udp.is_none() && c.hostnames.is_empty());
     }
 
@@ -67,8 +68,9 @@ mod tests {
         );
         assert!(parse("networks = []").unwrap().networks.unwrap().is_empty());
         for bad in [
-            "prot = 1",
-            "port = 'x'",
+            "prots = [1]",
+            "ports = 3390",
+            "ports = [70000]",
             "networks = ['10.1.0.0']",
             "networks = ['10.0.0.0/8']",
             "listen = 8080",

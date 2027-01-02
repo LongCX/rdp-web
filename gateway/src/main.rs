@@ -45,7 +45,12 @@ async fn run(path: PathBuf) -> Result<(), String> {
         .map(|n| n.to_string())
         .chain(["Tailscale".into()])
         .collect();
-    println!("looks for computers at port {} in: {}", config.port, places.join(", "));
+    let ports: Vec<_> = config.ports.iter().map(|port| port.to_string()).collect();
+    println!(
+        "looks for computers in: {}; at port {}",
+        places.join(", "),
+        ports.join(" or ")
+    );
     if !config.listed.is_empty() {
         println!("{}: [[machine]] is no longer used and can be deleted", path.display());
     }
